@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "rea-growth": {
+      "source": "superdesigndev/treg",
+      "commit": "e0e88736c81fb2c31ae4d694e3006f006e5e4dcb",
+      "sourceType": "github",
+      "skillPath": "skills/rea-growth/SKILL.md",
+      "computedHash": "9c5aa300d67b9bc722faa52ab4561d2af783e0e87fa2090215ee2c44f4902eb9"
+    }
+  }
+}
