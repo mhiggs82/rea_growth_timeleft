@@ -1,0 +1,940 @@
+<!DOCTYPE html><html lang="en-GB" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><script>(function(){const pageFamily = "company";
+
+        (window.dataLayer = window.dataLayer || []).push({ page_family: pageFamily });
+      })();</script><script>
+      // One click event for every booking button on the site: any link into app.timeleft.com, and any link marked
+      // data-cta (a booking button that opens a page here, such as a city guide's card that leads to the city page).
+      // data-cta names the button's place ("essay-card"); other links say whether they sit in the menu, the footer
+      // or the page. GTM sends cta_click to GA4 with the page's content group, so a new page needs no tracking work.
+      document.addEventListener(
+        "click",
+        function (event) {
+          var link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+          if (!link) return;
+          var url;
+          try {
+            url = new URL(link.href);
+          } catch (e) {
+            return;
+          }
+          var place = link.getAttribute("data-cta");
+          if (!place && url.hostname !== "app.timeleft.com") return;
+          if (!place) place = link.closest("nav, header") ? "menu" : link.closest("footer") ? "footer" : "page";
+          // Only the parameters the site sets: the linker, ad click IDs and UTMs the tags add would make every URL unique.
+          var kept = new URLSearchParams();
+          ["lp", "page", "city"].forEach(function (key) {
+            if (url.searchParams.has(key)) kept.set(key, url.searchParams.get(key));
+          });
+          var query = kept.toString();
+          var click = {
+            event: "cta_click",
+            link_url: url.origin + url.pathname + (query ? "?" + query : ""),
+            link_text: (link.textContent || "").replace(/\s+/g, " ").trim().slice(0, 100),
+            link_id: place,
+          };
+          // A tool's booking button names its tool and the result it was shown with (kit/NextEventCard.tsx).
+          var tool = link.getAttribute("data-tool");
+          var result = link.getAttribute("data-result");
+          if (tool) click.tool = tool;
+          if (result) click.result = result;
+          (window.dataLayer = window.dataLayer || []).push(click);
+        },
+        true
+      );
+    </script><script>// The visit's first page, kept for the tab so a purchase several pages later still reports where the visit came from
+// (src/lib/checkout/analytics.ts reads it). The app keeps the same snapshot (apps/mobile-web-app,
+// acquisitionContext.web.ts). Every page load here has a referrer, so a load is a new arrival when it carries campaign
+// or ad click parameters or comes from another site; a click between the site's own pages or a reload keeps the first
+// page. The layout inlines this file as written, before GTM and PostHog load (tests/landing-capture.test.mjs).
+(function () {
+  var KEY = "timeleft-landing";
+  // The app's landing parameters and ad click ids (acquisitionContextTypes.ts, clickIdTypes.ts).
+  var PARAMS = [
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_content",
+    "utm_term",
+    "utm_id",
+    "utm_adset",
+    "gad_source",
+    "gclid",
+    "gbraid",
+    "wbraid",
+    "fbclid",
+    "ttclid",
+  ];
+  try {
+    var url = new URL(location.href);
+    // A bank's check returning to the checkout is the same visit; the layout may already have taken its parameters out.
+    if (window.__tlCheckoutReturn || url.searchParams.has("payment_intent")) return;
+    var params = {};
+    var tagged = false;
+    PARAMS.forEach(function (key) {
+      var value = url.searchParams.get(key);
+      if (value) {
+        params[key] = value.slice(0, 255);
+        tagged = true;
+      }
+    });
+    var referrer = (document.referrer || "").split("#")[0];
+    var referringDomain = "";
+    try {
+      referringDomain = referrer ? new URL(referrer).hostname : "";
+    } catch (e) {
+      // An unreadable referrer counts as none.
+    }
+    var elsewhere = referringDomain !== "" && referringDomain !== location.hostname;
+    if (!tagged && !elsewhere && sessionStorage.getItem(KEY)) return;
+    // Tool results live after the #, so the saved address never keeps it.
+    url.hash = "";
+    sessionStorage.setItem(
+      KEY,
+      JSON.stringify({
+        params: params,
+        referrer: referrer,
+        referringDomain: referringDomain,
+        landingUrl: url.href,
+        capturedAt: Date.now(),
+      }),
+    );
+  } catch (e) {
+    // Storage blocked: the checkout's events report the page they happen on, as they did before.
+  }
+})();
+</script><script>
+        !function(){"use strict";function l(e){for(var t=e,r=0,n=document.cookie.split(";");r<n.length;r++){var o=n[r].split("=");if(o[0].trim()===t)return o[1]}}function s(e){return localStorage.getItem(e)}function u(e){return window[e]}function A(e,t){e=document.querySelector(e);return t?null==e?void 0:e.getAttribute(t):null==e?void 0:e.textContent}var e=window,t=document,r="script",n="dataLayer",o="https://timeleft.com/edge",a="https://load.me.timeleft.com",i="7sarhgotdxbg",c="dc6t8mv=DgZFIyAiSiUhNSgzOiNBHlpQVlVSCwlVEwsVARgKARxJARcJUhwIGFpNHQATCg%3D%3D",g="cookie",v="user_id",E="",d=!1;try{var d=!!g&&(m=navigator.userAgent,!!(m=new RegExp("Version/([0-9._]+)(.*Mobile)?.*Safari.*").exec(m)))&&16.4<=parseFloat(m[1]),f="stapeUserId"===g,I=d&&!f?function(e,t,r){void 0===t&&(t="");var n={cookie:l,localStorage:s,jsVariable:u,cssSelector:A},t=Array.isArray(t)?t:[t];if(e&&n[e])for(var o=n[e],a=0,i=t;a<i.length;a++){var c=i[a],c=r?o(c,r):o(c);if(c)return c}else console.warn("invalid uid source",e)}(g,v,E):void 0;d=d&&(!!I||f)}catch(e){console.error(e)}var m=e,g=(m[n]=m[n]||[],m[n].push({"gtm.start":(new Date).getTime(),event:"gtm.js"}),t.getElementsByTagName(r)[0]),v=I?"&bi="+encodeURIComponent(I):"",E=t.createElement(r),f=(d&&(i=8<i.length?i.replace(/([a-z]{8}$)/,"kp$1"):"kp"+i),!d&&a?a:o);E.async=!0,E.src=f+"/"+i+".js?"+c+v,null!=(e=g.parentNode)&&e.insertBefore(E,g)}();
+      </script><link rel="preload" href="/_astro/FeatureDeck-Medium.D_K4HirI.woff2" as="font" type="font/woff2" crossorigin="anonymous"><link rel="preload" href="/_astro/FixelText-Regular.Bu2h_Y5s.woff2" as="font" type="font/woff2" crossorigin="anonymous"><link rel="preload" href="/_astro/FixelText-SemiBold.B4vMPMPp.woff2" as="font" type="font/woff2" crossorigin="anonymous"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="p:domain_verify" content="35f249962e9f83757354379d6e1a8e2c"><link rel="icon" type="image/png" href="/favicon/favicon-96x96.png" sizes="96x96"><link rel="shortcut icon" href="/favicon/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Timeleft"><link rel="manifest" href="/favicon/site.webmanifest"><meta name="generator" content="Astro v4.16.19"><meta name="author" content="Timeleft"><meta name="publisher" content="Timeleft"><title>About Timeleft – Be a Friend, Build Community</title><meta name="description" content="You don't find friendships, you create them. Timeleft helps you show up, be a friend, and build new circles through shared experiences."><meta name="robots" content="index,follow"><meta name="googlebot" content="index,follow"><link rel="canonical" href="https://timeleft.com/about/"><link rel="alternate" hreflang="ja" href="https://timeleft.com/jp/about/"><link rel="alternate" hreflang="en" href="https://timeleft.com/about/"><link rel="alternate" hreflang="pt-BR" href="https://timeleft.com/br/about/"><link rel="alternate" hreflang="zh-Hant" href="https://timeleft.com/zh/about/"><link rel="alternate" hreflang="de" href="https://timeleft.com/de/about/"><link rel="alternate" hreflang="fr" href="https://timeleft.com/fr/about/"><link rel="alternate" hreflang="es" href="https://timeleft.com/es/about/"><link rel="alternate" hreflang="x-default" href="https://timeleft.com/about/"><meta property="og:locale" content="en_GB"><meta property="og:locale:alternate" content="ja_JP"><meta property="og:locale:alternate" content="pt_BR"><meta property="og:locale:alternate" content="zh_TW"><meta property="og:locale:alternate" content="de_DE"><meta property="og:locale:alternate" content="fr_FR"><meta property="og:locale:alternate" content="es_ES"><meta property="og:type" content="website"><meta property="og:title" content="About Timeleft – Be a Friend, Build Community"><meta property="og:site_name" content="Timeleft - Turn Strangers into Friends"><meta property="og:description" content="You don't find friendships, you create them. Timeleft helps you show up, be a friend, and build new circles through shared experiences."><meta property="og:url" content="https://timeleft.com/about/"><meta property="og:image" content="https://cdn.sanity.io/images/gio2ng0z/production/c7842d5efa53562ac7512f23bef716c589bf8631-1080x1080.webp?rect=0,257,1080,567&w=1200&h=630&fm=jpg&fit=crop&auto=format"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="About Timeleft – Be a Friend, Build Community"><meta name="twitter:description" content="You don't find friendships, you create them. Timeleft helps you show up, be a friend, and build new circles through shared experiences."><meta name="twitter:image" content="https://cdn.sanity.io/images/gio2ng0z/production/c7842d5efa53562ac7512f23bef716c589bf8631-1080x1080.webp?rect=0,257,1080,567&w=1200&h=630&fm=jpg&fit=crop&auto=format"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://timeleft.com#website","url":"https://timeleft.com","name":"Timeleft - Turn Strangers into Friends","inLanguage":"en-GB","publisher":{"@id":"https://timeleft.com#organization"}},{"@type":"Organization","@id":"https://timeleft.com#organization","name":"Timeleft","url":"https://timeleft.com","sameAs":["https://www.instagram.com/timeleft","https://facebook.com/timeleftapp","https://www.tiktok.com/@timeleftapp"],"logo":{"@type":"ImageObject","@id":"https://timeleft.com#/schema/logo/image/","inLanguage":"en-GB","url":"https://cdn.sanity.io/images/gio2ng0z/production/80e82951a786f68d45702015a4ecd31d77134e83-815x231.svg?auto=format","contentUrl":"https://cdn.sanity.io/images/gio2ng0z/production/80e82951a786f68d45702015a4ecd31d77134e83-815x231.svg?auto=format"},"image":{"@id":"https://timeleft.com#/schema/logo/image/"}},{"@type":"WebPage","@id":"https://timeleft.com/about/","url":"https://timeleft.com/about/","name":"About Timeleft – Be a Friend, Build Community","isPartOf":{"@id":"https://timeleft.com#website"},"breadcrumb":{"@id":"https://timeleft.com/about/#breadcrumb"},"primaryImageOfPage":{"@id":"https://timeleft.com/about/#primaryimage"},"image":{"@id":"https://timeleft.com/about/#primaryimage"},"thumbnailUrl":"https://cdn.sanity.io/images/gio2ng0z/production/c7842d5efa53562ac7512f23bef716c589bf8631-1080x1080.webp?rect=0,257,1080,567&w=1200&h=630&fm=jpg&fit=crop&auto=format","description":"You don't find friendships, you create them. Timeleft helps you show up, be a friend, and build new circles through shared experiences.","inLanguage":"en-GB","potentialAction":[{"@type":"ReadAction","target":["https://timeleft.com/about/"]}]},{"@type":"ImageObject","inLanguage":"en-GB","@id":"https://timeleft.com/about/#primaryimage","url":"https://cdn.sanity.io/images/gio2ng0z/production/c7842d5efa53562ac7512f23bef716c589bf8631-1080x1080.webp?rect=0,257,1080,567&w=1200&h=630&fm=jpg&fit=crop&auto=format","contentUrl":"https://cdn.sanity.io/images/gio2ng0z/production/c7842d5efa53562ac7512f23bef716c589bf8631-1080x1080.webp?rect=0,257,1080,567&w=1200&h=630&fm=jpg&fit=crop&auto=format","width":1200,"height":630},{"@type":"BreadcrumbList","@id":"https://timeleft.com/about/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://timeleft.com"},{"@type":"ListItem","position":2,"name":"About Timeleft – Be a Friend, Build Community"}]}]}</script><script>(function(){const keys = {"production":"phc_x6NlxTBTK321wxr61Nje8161DwbBVGZwfvSlOXf1Cwh","staging":"phc_XpINYBhK3E90vqoUMij9mwwPse1F1ITcPCWZsnBLDQ3"};
+
+  !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init rs ls wi ns us ts ss capture calculateEventProperties vs register register_once register_for_session unregister unregister_for_session gs getFeatureFlag getFeatureFlagPayload getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys renderSurvey displaySurvey cancelPendingSurvey canRenderSurvey canRenderSurveyAsync identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException startExceptionAutocapture stopExceptionAutocapture loadToolbar get_property getSessionProperty fs ds createPersonProfile setInternalOrTestUser ps Qr opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing get_explicit_consent_status is_capturing clear_opt_in_out_capturing hs debug M cs getPageViewId captureTraceFeedback captureTraceMetric Kr".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    const host = location.hostname;
+    const isProduction = host === 'timeleft.com' || host.endsWith('.timeleft.com');
+    posthog.init(isProduction ? keys.production : keys.staging, {
+        api_host: 'https://eu.i.posthog.com',
+        defaults: '2025-11-30',
+        person_profiles: 'identified_only', // or 'always' to create profiles for anonymous users as well
+        // The site shows no PostHog surveys, so it doesn't ask for them on every page.
+        disable_surveys: true,
+        // Tool results live after the # in the address (names, ages, answers). The layout removes it before
+        // anything loads, but an address can change later, so no URL in any event keeps its fragment.
+        before_send: (event) => {
+            const strip = (bag) => {
+                if (!bag) return;
+                for (const key of Object.keys(bag)) {
+                    const value = bag[key];
+                    if (typeof value === 'string' && value.includes('#') && /url|referrer|href/i.test(key)) bag[key] = value.split('#')[0];
+                }
+            };
+            if (event) {
+                strip(event.properties);
+                strip(event.$set);
+                strip(event.$set_once);
+            }
+            return event;
+        },
+  })
+})();</script><script>
+      (function () {
+        const path = location.pathname;
+        // Cloudflare serves the 404 asset at /404 (no slash) and 308-redirects
+        // /404/ back to /404. Adding a trailing slash here would ping-pong with
+        // that 308 and create an infinite redirect loop, so skip the 404 path.
+        if (path === "/404") return;
+        if (!path.endsWith("/") && !path.includes(".")) {
+          location.replace(path + "/" + location.search + location.hash);
+        }
+      })();
+    </script><link rel="stylesheet" href="/_astro/_slug_.Bnd_0ZPR.css">
+<style>.keen-slider:not([data-keen-slider-disabled]){-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;align-content:flex-start;display:flex;overflow:hidden;position:relative;touch-action:pan-y;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;-khtml-user-select:none;width:100%}.keen-slider:not([data-keen-slider-disabled]) .keen-slider__slide{min-height:100%;overflow:hidden;position:relative;width:100%}.keen-slider:not([data-keen-slider-disabled])[data-keen-slider-reverse]{flex-direction:row-reverse}.keen-slider:not([data-keen-slider-disabled])[data-keen-slider-v]{flex-wrap:wrap}
+.cta-bg{background-image:var(--cta-bg-mobile)}@media (min-width: 768px){.cta-bg{background-image:var(--cta-bg-tablet)}}@media (min-width: 1024px){.cta-bg{background-image:var(--cta-bg-desktop)}}
+</style><script type="module" src="/_astro/hoisted.CMH7X-2y.js"></script></head> <body data-astro-cid-sckkx6r4> <noscript><iframe src="https://load.me.timeleft.com/ns.html?id=GTM-MFWPWNL" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript> <a href="#main-content" class="skip-link" data-astro-cid-sckkx6r4>Skip to content</a> <div data-astro-cid-sckkx6r4> <header class="navbar-shell fixed top-6 xl:top-10 w-[95%] left-1/2 -translate-x-1/2 max-w-[1210px] flex items-center justify-between gap-4 rounded-[32px] xl:rounded-[99px] border border-transparent bg-transparent z-9999 py-3 pl-6 pr-6 xl:pr-3 transition-colors duration-300 header-dark" data-navbar data-navbar-config="{&#34;currentLang&#34;:&#34;en&#34;,&#34;defaultLocale&#34;:&#34;en&#34;,&#34;supportedCodes&#34;:[&#34;jp&#34;,&#34;en&#34;,&#34;br&#34;,&#34;zh&#34;,&#34;de&#34;,&#34;fr&#34;,&#34;es&#34;]}"> <nav class="w-full"> <div class="flex w-full items-center justify-between gap-6"> <a href="/"> <div class="relative"> <img class="navbar-logo navbar-logo-dark h-8 opacity-0 transition-opacity duration-200 shrink-0" src="/logo.svg" alt="Timeleft"> <img class="navbar-logo navbar-logo-light absolute inset-0 h-8 transition-opacity duration-200 shrink-0" src="/white-logo.svg" alt=""> </div> </a> <!-- Desktop Navigation --> <div class="hidden items-center justify-between xl:flex"> <ul class="flex items-center gap-2"> <li class="relative" data-nav-menu> <div class="navbar-link transition-colors duration-200 font-semibold border-[1.5px] rounded-full hover:text-neutral-black hover:bg-neutral-light hover:border-neutral-200 text-white border-transparent flex items-center"> <button type="button" class="flex items-center gap-1 py-[11.5px] pl-4 pr-3 font-semibold cursor-pointer" aria-expanded="false" aria-controls="nav-menu-0" data-nav-menu-toggle> Events <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="size-4 transition-transform duration-200"> <path fill-rule="evenodd" clip-rule="evenodd" d="M12.5303 16.2803C12.2374 16.5732 11.7626 16.5732 11.4697 16.2803L3.96967 8.78033C3.67678 8.48744 3.67678 8.01256 3.96967 7.71967C4.26256 7.42678 4.73744 7.42678 5.03033 7.71967L12 14.6893L18.9697 7.71967C19.2626 7.42678 19.7374 7.42678 20.0303 7.71967C20.3232 8.01256 20.3232 8.48744 20.0303 8.78033L12.5303 16.2803Z" fill="currentColor"></path> </svg> </button> </div> <div id="nav-menu-0" class="absolute left-0 top-full pt-3 hidden" data-nav-menu-panel> <div class="flex gap-6 rounded-3xl border border-neutral-200 bg-white p-3 shadow-[0_20px_45px_rgba(0,0,0,0.08)]"> <div class="min-w-[200px]"> <p class="px-3 pt-2 pb-1 text-sm text-neutral-800">Formats</p> <ul> <li> <a class="block whitespace-nowrap rounded-2xl px-3 py-2 font-semibold text-neutral-black transition-colors hover:bg-neutral-light focus-visible:bg-neutral-light" href="/dinners/"> Dinners </a> </li><li> <a class="block whitespace-nowrap rounded-2xl px-3 py-2 font-semibold text-neutral-black transition-colors hover:bg-neutral-light focus-visible:bg-neutral-light" href="/drinks/"> Drinks </a> </li><li> <a class="block whitespace-nowrap rounded-2xl px-3 py-2 font-semibold text-neutral-black transition-colors hover:bg-neutral-light focus-visible:bg-neutral-light" href="/coffee/"> Coffee </a> </li><li> <a class="block whitespace-nowrap rounded-2xl px-3 py-2 font-semibold text-neutral-black transition-colors hover:bg-neutral-light focus-visible:bg-neutral-light" href="/walks/"> Walks </a> </li> </ul> </div><div class="min-w-[200px]"> <p class="px-3 pt-2 pb-1 text-sm text-neutral-800">Who it&#39;s for</p> <ul> <li> <a class="block whitespace-nowrap rounded-2xl px-3 py-2 font-semibold text-neutral-black transition-colors hover:bg-neutral-light focus-visible:bg-neutral-light" href="/singles/"> Singles </a> </li><li> <a class="block whitespace-nowrap rounded-2xl px-3 py-2 font-semibold text-neutral-black transition-colors hover:bg-neutral-light focus-visible:bg-neutral-light" href="/women-only-dinners/"> Women-only dinners </a> </li><li> <a class="block whitespace-nowrap rounded-2xl px-3 py-2 font-semibold text-neutral-black transition-colors hover:bg-neutral-light focus-visible:bg-neutral-light" href="/expats/"> Expats </a> </li><li> <a class="block whitespace-nowrap rounded-2xl px-3 py-2 font-semibold text-neutral-black transition-colors hover:bg-neutral-light focus-visible:bg-neutral-light" href="/introverts/"> Introverts </a> </li> </ul> </div> </div> </div> </li><li> <a class="navbar-link transition-colors duration-200 font-semibold border-[1.5px] rounded-full hover:text-neutral-black hover:bg-neutral-light hover:border-neutral-200 text-neutral-black bg-neutral-light border-neutral-200 inline-block py-[11.5px] px-4" href="/about/"> About </a> </li><li> <a class="navbar-link transition-colors duration-200 font-semibold border-[1.5px] rounded-full hover:text-neutral-black hover:bg-neutral-light hover:border-neutral-200 text-white border-transparent inline-block py-[11.5px] px-4" href="/blog/"> Essays </a> </li><li> <a class="navbar-link transition-colors duration-200 font-semibold border-[1.5px] rounded-full hover:text-neutral-black hover:bg-neutral-light hover:border-neutral-200 text-white border-transparent inline-block py-[11.5px] px-4" href="/careers/"> Careers </a> </li><li class="relative" data-nav-menu> <div class="navbar-link transition-colors duration-200 font-semibold border-[1.5px] rounded-full hover:text-neutral-black hover:bg-neutral-light hover:border-neutral-200 text-white border-transparent flex items-center">  <a class="py-[11.5px] pl-4 pr-1" href="/locations/"> Locations </a> <button type="button" class="py-[11.5px] pr-3 pl-1 cursor-pointer" aria-label="Locations" aria-expanded="false" aria-controls="nav-menu-4" data-nav-menu-toggle> <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="size-4 transition-transform duration-200"> <path fill-rule="evenodd" clip-rule="evenodd" d="M12.5303 16.2803C12.2374 16.5732 11.7626 16.5732 11.4697 16.2803L3.96967 8.78033C3.67678 8.48744 3.67678 8.01256 3.96967 7.71967C4.26256 7.42678 4.73744 7.42678 5.03033 7.71967L12 14.6893L18.9697 7.71967C19.2626 7.42678 19.7374 7.42678 20.0303 7.71967C20.3232 8.01256 20.3232 8.48744 20.0303 8.78033L12.5303 16.2803Z" fill="currentColor"></path> </svg> </button>  </div> <div id="nav-menu-4" class="absolute left-0 top-full pt-3 hidden" data-nav-menu-panel> <div class="flex gap-6 rounded-3xl border border-neutral-200 bg-white p-3 shadow-[0_20px_45px_rgba(0,0,0,0.08)]"> <div class="min-w-[200px]">  <ul> <li> <a class="block whitespace-nowrap rounded-2xl px-3 py-2 font-semibold text-neutral-black transition-colors hover:bg-neutral-light focus-visible:bg-neutral-light" href="/paris/"> Paris </a> </li><li> <a class="block whitespace-nowrap rounded-2xl px-3 py-2 font-semibold text-neutral-black transition-colors hover:bg-neutral-light focus-visible:bg-neutral-light" href="/london/"> London </a> </li><li> <a class="block whitespace-nowrap rounded-2xl px-3 py-2 font-semibold text-neutral-black transition-colors hover:bg-neutral-light focus-visible:bg-neutral-light" href="/nyc/"> New York </a> </li><li> <a class="block whitespace-nowrap rounded-2xl px-3 py-2 font-semibold text-neutral-black transition-colors hover:bg-neutral-light focus-visible:bg-neutral-light" href="/taipei/"> Taipei </a> </li><li> <a class="block whitespace-nowrap rounded-2xl px-3 py-2 font-semibold text-neutral-black transition-colors hover:bg-neutral-light focus-visible:bg-neutral-light" href="/tokyo/"> Tokyo </a> </li><li> <a class="block whitespace-nowrap rounded-2xl px-3 py-2 font-semibold text-neutral-black transition-colors hover:bg-neutral-light focus-visible:bg-neutral-light" href="/locations/"> All cities </a> </li> </ul> </div> </div> </div> </li> </ul> </div> <div class="flex items-center gap-5"> <div class="flex items-center gap-3 transition-opacity duration-200" data-menu-cta-group> <a class="inline-flex items-center justify-center rounded-full font-semibold transition-all duration-200 ease-out cursor-pointer border-2 border-neutral-100 bg-white hover:bg-neutral-light text-neutral-black px-4 text-base hover:brightness-105 whitespace-nowrap h-[42px] max-md:hidden" href="https://app.timeleft.com/auth/pre-login" target="_blank" rel="noopener noreferrer"><span class="">Log in</span></a><a class="inline-flex items-center justify-center rounded-full font-semibold duration-200 ease-out cursor-pointer border-whiteAlpha-80 bg-[linear-gradient(360deg,_#FDD3F1_0.34%,_#FEBFDF_34.28%,_#F97709_144.09%)] transition text-neutral-black px-4 text-base hover:brightness-105 whitespace-nowrap h-[42px] border-0" href="https://app.timeleft.com/auth/onboarding-flow/onboarding-custom?stepId=age-group&ref=promo" target="_blank" rel="noopener noreferrer"><span class="">Sign up</span></a> </div> <button type="button" class="xl:hidden text-neutral-black z-10 cursor-pointer flex items-center justify-center size-11 -m-1.5" aria-label="Toggle menu" data-menu-toggle> <svg class="size-8" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" data-menu-icon-open> <path fill-rule="evenodd" clip-rule="evenodd" d="M3.19995 7.6C3.19995 6.93726 3.73721 6.4 4.39995 6.4H27.5999C28.2627 6.4 28.7999 6.93726 28.7999 7.6C28.7999 8.26274 28.2627 8.8 27.5999 8.8H4.39995C3.73721 8.8 3.19995 8.26274 3.19995 7.6ZM3.19995 16C3.19995 15.3373 3.73721 14.8 4.39995 14.8H27.5999C28.2627 14.8 28.7999 15.3373 28.7999 16C28.7999 16.6627 28.2627 17.2 27.5999 17.2H4.39995C3.73721 17.2 3.19995 16.6627 3.19995 16ZM3.19995 24.4C3.19995 23.7373 3.73721 23.2 4.39995 23.2H27.5999C28.2627 23.2 28.7999 23.7373 28.7999 24.4C28.7999 25.0627 28.2627 25.6 27.5999 25.6H4.39995C3.73721 25.6 3.19995 25.0627 3.19995 24.4Z" fill="currentColor"></path> </svg> <svg class="size-8 hidden" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" data-menu-icon-close> <path d="M8 8L24 24M24 8L8 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path> </svg> </button> </div> </div> <!-- Mobile Menu (expands header height, no overlay) --> <div class="hidden xl:hidden w-full max-h-[calc(100dvh-7rem)] overflow-hidden overscroll-contain transition-[height] duration-300 ease-out" data-mobile-menu-container> <div class="opacity-0 transition-opacity duration-300" data-mobile-menu-inner> <nav class="pt-4"> <ul> <li class="border-b border-neutral-200" data-nav-submenu> <div class="flex items-center"> <button type="button" class="p-4 text-lg font-semibold text-neutral-black hover:text-neutral-800 transition-colors flex grow items-center justify-between text-left cursor-pointer" aria-expanded="false" aria-controls="nav-menu-mobile-0" data-nav-submenu-toggle> Events <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="size-5 transition-transform duration-200"> <path fill-rule="evenodd" clip-rule="evenodd" d="M12.5303 16.2803C12.2374 16.5732 11.7626 16.5732 11.4697 16.2803L3.96967 8.78033C3.67678 8.48744 3.67678 8.01256 3.96967 7.71967C4.26256 7.42678 4.73744 7.42678 5.03033 7.71967L12 14.6893L18.9697 7.71967C19.2626 7.42678 19.7374 7.42678 20.0303 7.71967C20.3232 8.01256 20.3232 8.48744 20.0303 8.78033L12.5303 16.2803Z" fill="currentColor"></path> </svg> </button> </div> <div id="nav-menu-mobile-0" class="hidden px-4 pb-3" data-nav-submenu-panel> <div class="pb-2"> <p class="px-2 pt-1 pb-1 text-sm text-neutral-800">Formats</p> <ul> <li> <a class="block rounded-2xl px-2 py-2 font-semibold text-neutral-black hover:bg-neutral-light" href="/dinners/" data-menu-link> Dinners </a> </li><li> <a class="block rounded-2xl px-2 py-2 font-semibold text-neutral-black hover:bg-neutral-light" href="/drinks/" data-menu-link> Drinks </a> </li><li> <a class="block rounded-2xl px-2 py-2 font-semibold text-neutral-black hover:bg-neutral-light" href="/coffee/" data-menu-link> Coffee </a> </li><li> <a class="block rounded-2xl px-2 py-2 font-semibold text-neutral-black hover:bg-neutral-light" href="/walks/" data-menu-link> Walks </a> </li> </ul> </div><div class="pb-2"> <p class="px-2 pt-1 pb-1 text-sm text-neutral-800">Who it&#39;s for</p> <ul> <li> <a class="block rounded-2xl px-2 py-2 font-semibold text-neutral-black hover:bg-neutral-light" href="/singles/" data-menu-link> Singles </a> </li><li> <a class="block rounded-2xl px-2 py-2 font-semibold text-neutral-black hover:bg-neutral-light" href="/women-only-dinners/" data-menu-link> Women-only dinners </a> </li><li> <a class="block rounded-2xl px-2 py-2 font-semibold text-neutral-black hover:bg-neutral-light" href="/expats/" data-menu-link> Expats </a> </li><li> <a class="block rounded-2xl px-2 py-2 font-semibold text-neutral-black hover:bg-neutral-light" href="/introverts/" data-menu-link> Introverts </a> </li> </ul> </div> </div> </li><li class="border-b border-neutral-200"> <a class="block p-4 text-lg font-semibold text-neutral-black hover:text-neutral-800 transition-colors" href="/about/" data-menu-link> About </a> </li><li class="border-b border-neutral-200"> <a class="block p-4 text-lg font-semibold text-neutral-black hover:text-neutral-800 transition-colors" href="/blog/" data-menu-link> Essays </a> </li><li class="border-b border-neutral-200"> <a class="block p-4 text-lg font-semibold text-neutral-black hover:text-neutral-800 transition-colors" href="/careers/" data-menu-link> Careers </a> </li><li class="border-b border-neutral-200" data-nav-submenu> <div class="flex items-center">  <a class="block p-4 text-lg font-semibold text-neutral-black hover:text-neutral-800 transition-colors grow" href="/locations/" data-menu-link> Locations </a> <button type="button" class="flex size-12 shrink-0 items-center justify-center text-neutral-black cursor-pointer" aria-label="Locations" aria-expanded="false" aria-controls="nav-menu-mobile-4" data-nav-submenu-toggle> <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="size-5 transition-transform duration-200"> <path fill-rule="evenodd" clip-rule="evenodd" d="M12.5303 16.2803C12.2374 16.5732 11.7626 16.5732 11.4697 16.2803L3.96967 8.78033C3.67678 8.48744 3.67678 8.01256 3.96967 7.71967C4.26256 7.42678 4.73744 7.42678 5.03033 7.71967L12 14.6893L18.9697 7.71967C19.2626 7.42678 19.7374 7.42678 20.0303 7.71967C20.3232 8.01256 20.3232 8.48744 20.0303 8.78033L12.5303 16.2803Z" fill="currentColor"></path> </svg> </button>  </div> <div id="nav-menu-mobile-4" class="hidden px-4 pb-3" data-nav-submenu-panel> <div class="pb-2">  <ul> <li> <a class="block rounded-2xl px-2 py-2 font-semibold text-neutral-black hover:bg-neutral-light" href="/paris/" data-menu-link> Paris </a> </li><li> <a class="block rounded-2xl px-2 py-2 font-semibold text-neutral-black hover:bg-neutral-light" href="/london/" data-menu-link> London </a> </li><li> <a class="block rounded-2xl px-2 py-2 font-semibold text-neutral-black hover:bg-neutral-light" href="/nyc/" data-menu-link> New York </a> </li><li> <a class="block rounded-2xl px-2 py-2 font-semibold text-neutral-black hover:bg-neutral-light" href="/taipei/" data-menu-link> Taipei </a> </li><li> <a class="block rounded-2xl px-2 py-2 font-semibold text-neutral-black hover:bg-neutral-light" href="/tokyo/" data-menu-link> Tokyo </a> </li><li> <a class="block rounded-2xl px-2 py-2 font-semibold text-neutral-black hover:bg-neutral-light" href="/locations/" data-menu-link> All cities </a> </li> </ul> </div> </div> </li> </ul> <div class="flex gap-3 pt-6 pb-6 px-4"> <a class="inline-flex items-center justify-center rounded-full font-semibold transition-all duration-200 ease-out cursor-pointer border-2 border-neutral-100 bg-white hover:bg-neutral-light text-neutral-black h-14 text-base md:text-lg hover:brightness-105 w-full px-2" href="https://app.timeleft.com/auth/pre-login" target="_blank" rel="noopener noreferrer"><span class="">Log in</span></a><a class="inline-flex items-center justify-center rounded-full font-semibold duration-200 ease-out cursor-pointer border-whiteAlpha-80 bg-[linear-gradient(360deg,_#FDD3F1_0.34%,_#FEBFDF_34.28%,_#F97709_144.09%)] transition text-neutral-black h-14 text-base md:text-lg hover:brightness-105 w-full px-2 border-0" href="https://app.timeleft.com/auth/onboarding-flow/onboarding-custom?stepId=age-group&ref=promo" target="_blank" rel="noopener noreferrer"><span class="">Sign up</span></a> </div> </nav> <div class="border-t border-[var(--color-neutral-200)] language-mobile"> <div data-language-select-mobile> <div class="relative inline-block max-md:w-full" data-select-root data-lang-select="navbar-language-mobile" data-lang-select-wrapper="navbar-language-mobile" data-language-config="{&#34;currentLang&#34;:&#34;en&#34;,&#34;defaultLocale&#34;:&#34;en&#34;,&#34;supportedLocales&#34;:[&#34;jp&#34;,&#34;en&#34;,&#34;br&#34;,&#34;zh&#34;,&#34;de&#34;,&#34;fr&#34;,&#34;es&#34;],&#34;showDefaultLang&#34;:false}" data-select-id="select-4s0fno"> <button type="button" aria-label="Select language: English" aria-expanded="false" aria-haspopup="listbox" aria-controls="select-4s0fno-options" class="inline-flex h-13 items-center gap-2 rounded-full border border-[rgba(255,255,255,0.18)] bg-[rgba(255,255,255,0.06)] text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-black focus-visible:ring-white/60 w-full text-[#111111] p-0 min-w-auto" data-select-trigger> <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="size-6"> <g clip-path="url(#clip0_2137_10569)"> <path d="M22.3125 12C22.3125 17.6955 17.6955 22.3125 12 22.3125C6.30455 22.3125 1.6875 17.6955 1.6875 12C1.6875 6.30455 6.30455 1.6875 12 1.6875C17.6955 1.6875 22.3125 6.30455 22.3125 12Z" stroke="#DED7CA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M16.4193 12C16.4193 6.30455 14.4406 1.6875 11.9997 1.6875C9.55881 1.6875 7.58008 6.30455 7.58008 12C7.58008 17.6955 9.55881 22.3125 11.9997 22.3125C14.4406 22.3125 16.4193 17.6955 16.4193 12Z" stroke="#DED7CA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M2.27441 8.56201H21.7258" stroke="#DED7CA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M21.7258 15.437H2.27441" stroke="#DED7CA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> </g> <defs> <clipPath id="clip0_2137_10569"> <rect width="24" height="24" fill="white"></rect> </clipPath> </defs> </svg> <span data-select-label class="mr-2"> English </span> <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="ml-auto"> <path fill-rule="evenodd" clip-rule="evenodd" d="M12.5303 16.2803C12.2374 16.5732 11.7626 16.5732 11.4697 16.2803L3.96967 8.78033C3.67678 8.48744 3.67678 8.01256 3.96967 7.71967C4.26256 7.42678 4.73744 7.42678 5.03033 7.71967L12 14.6893L18.9697 7.71967C19.2626 7.42678 19.7374 7.42678 20.0303 7.71967C20.3232 8.01256 20.3232 8.48744 20.0303 8.78033L12.5303 16.2803Z" fill="currentColor"></path> </svg> </button> <div class="absolute left-0 z-50 max-h-[300px] min-w-[205px] w-full overflow-y-auto rounded-2xl border border-[rgba(255,255,255,0.16)] bg-neutral-black p-1 opacity-100 shadow-xl hidden bottom-full" data-select-menu>  <div id="select-4s0fno-options" role="listbox" aria-label="Select language"> <a href="/de/about/" hreflang="de" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="de"> <span>Deutsch</span> </a><button type="button" role="option" aria-selected="true" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="en"> <span>English</span> <span class="text-xs text-whiteAlpha-80" aria-hidden="true">
+✓
+</span></button><a href="/es/about/" hreflang="es" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="es"> <span>Español</span> </a><a href="/fr/about/" hreflang="fr" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="fr"> <span>Français</span> </a><a href="/br/about/" hreflang="pt-BR" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="br"> <span>Português</span> </a><a href="/zh/about/" hreflang="zh-Hant" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="zh"> <span>中文</span> </a><a href="/jp/about/" hreflang="ja" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="jp"> <span>日本語</span> </a> </div> </div> </div> <script>(function(){const selectId = "select-4s0fno";
+const ariaLabel = "Select language";
+const placement = "top";
+
+  const initSelect = () => {
+    // Scope to this instance to avoid conflicts with multiple selects
+    const root =
+      document.currentScript?.closest("[data-select-root]") ||
+      document.querySelector(`[data-select-id="${selectId}"]`);
+
+    if (!root) return;
+
+    const trigger = root.querySelector("[data-select-trigger]");
+    const menu = root.querySelector("[data-select-menu]");
+    const labelEl = root.querySelector("[data-select-label]");
+    const input = root.querySelector("[data-select-input]");
+
+    if (!trigger || !menu || (!labelEl && !input)) return;
+
+    const options = Array.from(menu.querySelectorAll("[data-select-option]"));
+    const visibleOptions = () => options.filter((option) => !option.hidden);
+    const focusOption = (option) => {
+      options.forEach((item) => {
+        item.tabIndex = item === option ? 0 : -1;
+      });
+      if (!option) return;
+      option.focus({ preventScroll: true });
+      const menuBox = menu.getBoundingClientRect();
+      const optionBox = option.getBoundingClientRect();
+      if (optionBox.top < menuBox.top) {
+        menu.scrollTop -= menuBox.top - optionBox.top;
+      } else if (optionBox.bottom > menuBox.bottom) {
+        menu.scrollTop += optionBox.bottom - menuBox.bottom;
+      }
+    };
+    const closeMenu = (restoreFocus = false) => {
+      menu.classList.add("hidden");
+      trigger.setAttribute("aria-expanded", "false");
+      options.forEach((option) => {
+        option.tabIndex = -1;
+      });
+      if (restoreFocus) trigger.focus();
+    };
+    const sizeMenu = () => {
+      const triggerBox = trigger.getBoundingClientRect();
+      const navbar = document.querySelector("header[data-navbar]");
+      const topBoundary = navbar && !navbar.contains(root)
+        ? Math.max(8, navbar.getBoundingClientRect().bottom + 8)
+        : 8;
+      const availableHeight = placement === "top"
+        ? triggerBox.top - topBoundary
+        : window.innerHeight - triggerBox.bottom - 20;
+      menu.style.maxHeight = `${Math.max(44, Math.min(300, availableHeight))}px`;
+    };
+    const openMenu = () => {
+      sizeMenu();
+      menu.classList.remove("hidden");
+      trigger.setAttribute("aria-expanded", "true");
+      if (input) input.focus();
+      else
+        focusOption(
+          visibleOptions().find(
+            (option) => option.getAttribute("aria-selected") === "true"
+          ) ?? visibleOptions()[0]
+        );
+    };
+    const keepMenuInView = () => {
+      if (menu.classList.contains("hidden")) return;
+      sizeMenu();
+      if (options.includes(document.activeElement)) focusOption(document.activeElement);
+    };
+    window.addEventListener("scroll", keepMenuInView, { passive: true });
+    window.addEventListener("resize", keepMenuInView);
+
+    trigger.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (menu.classList.contains("hidden")) openMenu();
+      else closeMenu();
+    });
+
+    options.forEach((btn) => {
+      btn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        // A link option is followed as any link is (new tabs included).
+        if (btn.tagName === "A") return;
+        const value = btn.getAttribute("data-value");
+        const text = btn.querySelector("span")?.textContent || value;
+        if (labelEl) {
+          labelEl.textContent = text || "";
+        }
+        trigger.setAttribute("aria-label", `${ariaLabel}: ${text}`);
+        options.forEach((option) => {
+          const selected = option === btn;
+          option.setAttribute("aria-selected", String(selected));
+          option
+            .querySelector("[aria-hidden]")
+            ?.toggleAttribute("hidden", !selected);
+        });
+        closeMenu(true);
+        window.dispatchEvent(
+          new CustomEvent("select-change", {
+            detail: { value, label: text, selectId },
+          })
+        );
+      });
+    });
+
+    root.addEventListener("keydown", (event) => {
+      // Space chooses an option, as on a button; a link option would otherwise scroll the page.
+      if (event.key === " " && document.activeElement?.tagName === "A" && options.includes(document.activeElement)) {
+        event.preventDefault();
+        document.activeElement.click();
+        return;
+      }
+      if (event.key === "Escape" && !menu.classList.contains("hidden")) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeMenu(true);
+        return;
+      }
+      const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+      if (!keys.includes(event.key)) return;
+      if (
+        event.target === input &&
+        !["ArrowDown", "ArrowUp"].includes(event.key)
+      )
+        return;
+      event.preventDefault();
+      if (menu.classList.contains("hidden")) {
+        openMenu();
+        if (event.key === "Home") focusOption(visibleOptions()[0]);
+        if (event.key === "End") focusOption(visibleOptions().at(-1));
+        return;
+      }
+      const available = visibleOptions();
+      if (!available.length) return;
+      const current = available.indexOf(document.activeElement);
+      const next =
+        event.key === "Home"
+          ? 0
+          : event.key === "End"
+            ? available.length - 1
+            : event.key === "ArrowDown"
+              ? (current + 1) % available.length
+              : current < 0
+                ? available.length - 1
+                : (current - 1 + available.length) % available.length;
+      focusOption(available[next]);
+    });
+    root.addEventListener("focusout", (event) => {
+      if (!root.contains(event.relatedTarget)) closeMenu();
+    });
+
+    if (input) {
+      input.addEventListener("input", () => {
+        const query = input.value.toLowerCase();
+        menu.classList.remove("hidden");
+
+        menu.querySelectorAll("[data-select-option]").forEach((btn) => {
+          const text =
+            btn.querySelector("span")?.textContent?.toLowerCase() || "";
+          btn.hidden = !text.includes(query);
+        });
+      });
+    }
+
+    document.addEventListener("click", (event) => {
+      if (!root.contains(event.target)) {
+        closeMenu();
+      }
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSelect, { once: true });
+  } else {
+    initSelect();
+  }
+})();</script>  </div> </div> </div> </div> </nav> </header> <script>
+  const initNavbar = () => {
+    const navbar = document.querySelector("header[data-navbar]");
+    if (!navbar) {
+      return;
+    }
+    const { currentLang, defaultLocale, supportedCodes } = JSON.parse(navbar.dataset.navbarConfig);
+
+    const applyNavbarState = () => {
+      // Phones use the solid navbar; desktop changes after scrolling.
+      const isMobile = window.innerWidth < 1280; // xl breakpoint
+      if (isMobile) {
+        navbar.classList.add("navbar-scrolled");
+        return;
+      }
+      if (window.scrollY > 50) {
+        navbar.classList.add("navbar-scrolled");
+        return;
+      }
+      navbar.classList.remove("navbar-scrolled");
+    };
+
+    applyNavbarState();
+    window.addEventListener("scroll", applyNavbarState, { passive: true });
+    window.addEventListener("resize", applyNavbarState);
+
+    // Mobile menu toggle (expands below navbar)
+    const menuToggle = document.querySelector("[data-menu-toggle]");
+    const menuContainer = document.querySelector(
+      "[data-mobile-menu-container]"
+    );
+    const menuInner = document.querySelector("[data-mobile-menu-inner]");
+    const menuLinks = document.querySelectorAll("[data-menu-link]");
+    const iconOpen = menuToggle?.querySelector("[data-menu-icon-open]");
+    const iconClose = menuToggle?.querySelector("[data-menu-icon-close]");
+    const ctaGroup = document.querySelector("[data-menu-cta-group]");
+
+    const openMenu = () => {
+      if (menuContainer && menuInner) {
+        menuContainer.classList.remove("hidden");
+        // set to 0 then animate to full height
+        menuContainer.style.height = "0px";
+        menuInner.classList.add("opacity-0");
+        requestAnimationFrame(() => {
+          menuContainer.style.height = `${menuInner.scrollHeight}px`;
+          // delay a bit so height animation starts first
+          setTimeout(() => {
+            menuInner.classList.remove("opacity-0");
+          }, 150);
+        });
+        const onEnd = (event) => {
+          if (event.target !== menuContainer) return;
+          menuContainer.style.height = "auto";
+          // Open menus taller than the screen (submenus expanded) scroll inside the fixed header.
+          menuContainer.classList.replace("overflow-hidden", "overflow-y-auto");
+          menuContainer.removeEventListener("transitionend", onEnd);
+        };
+        menuContainer.addEventListener("transitionend", onEnd);
+      }
+      if (iconOpen && iconClose) {
+        iconOpen.classList.add("hidden");
+        iconClose.classList.remove("hidden");
+      }
+      if (ctaGroup) {
+        // Faded out while the menu is open, so keep its links out of the
+        // keyboard order and the accessibility tree too; the menu repeats them.
+        ctaGroup.classList.add("opacity-0");
+        ctaGroup.inert = true;
+      }
+      if (menuToggle) {
+        menuToggle.setAttribute("aria-expanded", "true");
+      }
+    };
+
+    const closeMenu = () => {
+      if (menuContainer && menuInner) {
+        // set current height then animate to 0
+        menuContainer.classList.replace("overflow-y-auto", "overflow-hidden");
+        menuContainer.style.height = `${menuContainer.offsetHeight}px`;
+        requestAnimationFrame(() => {
+          menuContainer.style.height = "0px";
+          menuInner.classList.add("opacity-0");
+        });
+        const onEnd = (event) => {
+          if (event.target !== menuContainer) return;
+          menuContainer.classList.add("hidden");
+          menuContainer.style.height = "";
+          menuInner.classList.remove("opacity-0");
+          menuContainer.removeEventListener("transitionend", onEnd);
+        };
+        menuContainer.addEventListener("transitionend", onEnd);
+      }
+      if (iconOpen && iconClose) {
+        iconOpen.classList.remove("hidden");
+        iconClose.classList.add("hidden");
+      }
+      if (ctaGroup) {
+        ctaGroup.classList.remove("opacity-0");
+        ctaGroup.inert = false;
+      }
+      if (menuToggle) {
+        menuToggle.setAttribute("aria-expanded", "false");
+      }
+    };
+
+    // ensure initial icon state
+    if (menuToggle) {
+      menuToggle.setAttribute("aria-expanded", "false");
+    }
+    if (iconOpen && iconClose) {
+      iconOpen.classList.remove("hidden");
+      iconClose.classList.add("hidden");
+    }
+
+    if (menuToggle) {
+      menuToggle.addEventListener("click", () => {
+        const isOpen =
+          menuContainer && !menuContainer.classList.contains("hidden");
+        if (isOpen) {
+          closeMenu();
+        } else {
+          openMenu();
+        }
+      });
+    }
+
+    menuLinks.forEach((link) => {
+      link.addEventListener("click", closeMenu);
+    });
+
+    // Mobile submenus open and close in place inside the expanded menu.
+    document.querySelectorAll("[data-nav-submenu]").forEach((item) => {
+      const toggle = item.querySelector("[data-nav-submenu-toggle]");
+      const panel = item.querySelector("[data-nav-submenu-panel]");
+      const icon = toggle?.querySelector("svg");
+      toggle?.addEventListener("click", () => {
+        const open = toggle.getAttribute("aria-expanded") !== "true";
+        toggle.setAttribute("aria-expanded", String(open));
+        panel?.classList.toggle("hidden", !open);
+        icon?.classList.toggle("rotate-180", open);
+      });
+    });
+
+    // Desktop menus open on click, on Enter or Space, and on hover with a mouse.
+    const desktopMenus = Array.from(document.querySelectorAll("[data-nav-menu]"));
+    const setDesktopMenu = (item, open) => {
+      const toggle = item.querySelector("[data-nav-menu-toggle]");
+      const panel = item.querySelector("[data-nav-menu-panel]");
+      toggle?.setAttribute("aria-expanded", String(open));
+      panel?.classList.toggle("hidden", !open);
+      toggle?.querySelector("svg")?.classList.toggle("rotate-180", open);
+    };
+    const closeDesktopMenus = (except) => {
+      desktopMenus.forEach((item) => {
+        if (item !== except) setDesktopMenu(item, false);
+      });
+    };
+    desktopMenus.forEach((item) => {
+      const toggle = item.querySelector("[data-nav-menu-toggle]");
+      let closeTimer;
+      let hovering = false;
+      toggle?.addEventListener("click", () => {
+        // A mouse click lands on a menu that hovering already opened; keep it open.
+        const open = hovering || toggle.getAttribute("aria-expanded") !== "true";
+        closeDesktopMenus(item);
+        setDesktopMenu(item, open);
+      });
+      item.addEventListener("pointerenter", (event) => {
+        if (event.pointerType !== "mouse") return;
+        hovering = true;
+        clearTimeout(closeTimer);
+        closeDesktopMenus(item);
+        setDesktopMenu(item, true);
+      });
+      item.addEventListener("pointerleave", (event) => {
+        if (event.pointerType !== "mouse") return;
+        hovering = false;
+        closeTimer = setTimeout(() => setDesktopMenu(item, false), 150);
+      });
+      item.addEventListener("focusout", (event) => {
+        if (!item.contains(event.relatedTarget)) setDesktopMenu(item, false);
+      });
+      item.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        setDesktopMenu(item, false);
+        toggle?.focus();
+      });
+    });
+    document.addEventListener("click", (event) => {
+      if (!desktopMenus.some((item) => item.contains(event.target))) closeDesktopMenus();
+    });
+
+    // Language selector for mobile menu
+    const mobileSelectRoot = document.querySelector(
+      "[data-language-select-mobile]"
+    );
+    if (mobileSelectRoot && menuContainer) {
+      const supportedLocales = supportedCodes;
+
+      const getRouteFromPath = (pathname) => {
+        const parts = pathname.split("/").filter(Boolean);
+        if (parts.length === 0) return "";
+
+        const [first] = parts;
+
+        if (supportedLocales.includes(first) && first !== defaultLocale) {
+          return parts.slice(1).join("/");
+        }
+        return parts.join("/");
+      };
+
+      const getLangUrl = (lang) => {
+        const currentPath = window.location.pathname;
+        const route = getRouteFromPath(currentPath);
+        const routePath = route ? `/${route}` : "";
+
+        if (lang === defaultLocale) {
+          const path = routePath || "/";
+          return path.replace(/\/+$/, "") + "/";
+        }
+
+        const path = `/${lang}${routePath}`;
+        return path.replace(/\/+$/, "") + "/";
+      };
+
+      const handleLanguageChange = (event) => {
+        const customEvent = event;
+        const selectedValue = customEvent.detail?.value;
+
+        // Only act when the mobile menu is open (visible)
+        const isMenuOpen = !menuContainer.classList.contains("hidden");
+
+        if (
+          isMenuOpen &&
+          typeof selectedValue === "string" &&
+          supportedLocales.includes(selectedValue) &&
+          selectedValue !== currentLang
+        ) {
+          const newUrl = getLangUrl(selectedValue);
+          window.location.href = newUrl;
+        }
+      };
+
+      window.addEventListener("select-change", handleLanguageChange);
+    }
+  };
+
+  // Initialize
+  document.addEventListener("DOMContentLoaded", initNavbar);
+</script> <main id="main-content" tabindex="-1" data-astro-cid-sckkx6r4>  <section class="animate-on-scroll min-h-svh relative bg-neutral-light pt-[160px] pb-20 xl:pb-[40px]"> <div class="w-full max-w-content mx-auto px-6 lg:px-14 max-w-[1322px]!">  <div class="animate-stagger grid xl:grid-cols-2 max-xl:gap-10 items-center"> <!-- Left side: Text content --> <div class="order-2 xl:order-1"> <p class="md:text-lg mb-2 md:mb-4 xl:mb-8 text-neutral-black text-[18px] font-semibold leading-[24px] tracking-[-0.18px]"> Why we do what we do </p> <h1 class="text-[38px] md:text-[72px] font-medium leading-[80px] tracking-[-1.8px] max-[1367px]:leading-[111.111%] font-feature-deck mb-4 xl:mb-8">Meet new people.<br /><span class="gradient-primary">Show up first.</span></h1> <a class="inline-flex items-center justify-center rounded-full font-semibold cursor-pointer border-2 border-whiteAlpha-80 bg-[linear-gradient(360deg,_#FDD3F1_0.34%,_#FEBFDF_34.28%,_#F97709_144.09%)] text-neutral-black h-14 px-8 text-base md:text-lg transition-[padding,background-color,border-color] duration-500 ease-out hover:px-10" href="https://app.timeleft.com/auth/onboarding-flow/onboarding-custom?stepId=age-group&ref=promo" target="_blank" rel="noopener noreferrer"><span class="relative z-10">Sign up now</span></a> </div> <!-- Right side: Responsive Image --> <div class="order-1 xl:order-2 relative"> <div class="relative rounded-2xl overflow-hidden"> <picture><source media="(min-width: 80rem)" srcset="https://cdn.sanity.io/images/gio2ng0z/production/821d7d266580587d998d09b1631048a09386a6eb-1800x1200.png?w=1920&auto=format" width="1920" height="1280"><source media="(min-width: 48rem)" srcset="https://cdn.sanity.io/images/gio2ng0z/production/821d7d266580587d998d09b1631048a09386a6eb-1800x1200.png?w=1024&auto=format" width="1024" height="683"><img src="https://cdn.sanity.io/images/gio2ng0z/production/821d7d266580587d998d09b1631048a09386a6eb-1800x1200.png?w=640&auto=format" alt="Timeleft dinner gathering" class="w-full h-auto object-cover rounded-2xl" loading="eager" decoding="async" width="640" height="427"></picture> </div> </div> </div>  </div> </section> <section class="animate-on-scroll py-3 md:py-20 bg-neutral-light overflow-hidden"> <div class="w-full max-w-content mx-auto px-6 lg:px-14 max-md:px-0">  <div class="animate-stagger relative flex items-center justify-center"> <!-- Background gradient oval --> <div class="flex items-center justify-center aspect-[0.47677] md:aspect-[1.5] lg:aspect-[2] xl:aspect-[2.39] w-full xl:h-[500px] rounded-[50%] bg-[radial-gradient(83.33%_106.77%_at_2.78%_57.22%,#FFD8C8_0%,#FFD8C8_17.72%,#FCD933_96.11%)] px-10 md:px-20"> <div class="text-center"> <p class="text-base md:text-lg mb-6"> Our purpose </p> <h2 class="text-neutral-black text-[34px] md:text-[38px] font-feature-deck mb-6 font-normal leading-[1.2]">To give the world a chance to show up again. To help you become the friend you wish you had — and through that practice, create the friendships you’ve been searching for. </h2> <a class="inline-flex items-center justify-center rounded-full font-semibold cursor-pointer border-2 border-whiteAlpha-80 bg-[linear-gradient(360deg,_#FDD3F1_0.34%,_#FEBFDF_34.28%,_#F97709_144.09%)] text-neutral-black h-14 px-8 text-base md:text-lg transition-[padding,background-color,border-color] duration-500 ease-out hover:px-10" href="https://app.timeleft.com/auth/onboarding-flow/onboarding-custom?stepId=age-group&ref=promo" target="_blank" rel="noopener noreferrer"><span class="relative z-10">Sign up now</span></a> </div> </div> </div>  </div> </section> <section class="animate-on-scroll pb-10 pt-20 md:py-[120px] xl:py-[160px] bg-neutral-black text-white"> <div class="w-full max-w-content mx-auto px-6 lg:px-14">  <div class="grid md:grid-cols-[1.27fr_1fr] gap-6 md:gap-10 xl:gap-[100px] items-center"> <div class="animate-stagger"> <div class="bg-[radial-gradient(83.33%_106.77%_at_2.78%_57.22%,#FFD8C8_0%,#FFD8C8_17.72%,#FCD933_96.11%)] text-neutral-black px-4 py-1 rounded-full mb-6 md:mb-10 w-fit"> <p class="text-base md:text-lg font-semibold"> Our philosophy </p> </div> <h2 class="font-medium text-[34px] md:text-[38px] font-feature-deck leading-[1.2] text-white mb-6 md:mb-8 xl:mb-10">Be a friend and watch the world befriend you back</h2> <div class="max-w-none [&_p]:text-base [&_p]:md:text-lg [&_p]:mb-[15px] [&_p:last-child]:mb-0"> <p>You might know us as “The <a href="https://timeleft.com/dinners/">Dinner with Strangers</a> App“, but we’re building something much deeper than that.</p><p>The Friendship App.</p><p>Think of us as a tool to help you create strong friendships. From matching you with your group to the first brave hello, chatting afterwards, making future plans, and creating lasting friendships, we have features to support you at every step of your journey.</p><p>Friendship is the most influential factor on our health, wellbeing, and happiness. Yet we treat it like an afterthought. But when you prioritize friendship, it transforms your life. Because here’s the truth:</p><p><strong>When you become the friend you wish you had, you’ll attract the friendships you’ve been searching for.</strong></p> </div> </div> <div class="animate-stagger relative"> <picture><source media="(min-width: 80rem)" srcset="https://cdn.sanity.io/images/gio2ng0z/production/75a8c0264a417555224950cd9410d10ee653d9ae-701x904.webp?w=1200&auto=format" width="1200" height="1548"><source media="(min-width: 48rem)" srcset="https://cdn.sanity.io/images/gio2ng0z/production/75a8c0264a417555224950cd9410d10ee653d9ae-701x904.webp?w=800&auto=format" width="800" height="1032"><img src="https://cdn.sanity.io/images/gio2ng0z/production/75a8c0264a417555224950cd9410d10ee653d9ae-701x904.webp?w=640&auto=format" alt="Philosophy" class="w-full max-md:h-full aspect-[0.7] md:aspect-[0.825] object-contain" loading="lazy" decoding="async" width="640" height="825"></picture> </div> </div>  </div> </section> <section class="animate-on-scroll pt-20 xl:pt-[100px] bg-white"> <div class="w-full max-w-content mx-auto px-6 lg:px-14">  <div class="animate-stagger mb-4 md:mb-6 xl:mb-6"> <div class="bg-[radial-gradient(83.33%_106.77%_at_2.78%_57.22%,#FFD8C8_0%,#FFD8C8_17.72%,#FCD933_96.11%)] text-neutral-black px-4 py-1 rounded-full mb-6 w-fit"> <span class="text-base md:text-lg font-semibold"> Our features </span> </div> </div>  </div> <!-- Slider --> <div> <style>astro-island,astro-slot,astro-static-slot{display:contents}</style><script>(()=>{var l=(s,i,o)=>{let r=async()=>{await(await s())()},t=typeof i.value=="object"?i.value:void 0,c={rootMargin:t==null?void 0:t.rootMargin},n=new IntersectionObserver(e=>{for(let a of e)if(a.isIntersecting){n.disconnect(),r();break}},c);for(let e of o.children)n.observe(e)};(self.Astro||(self.Astro={})).visible=l;window.dispatchEvent(new Event("astro:visible"));})();;(()=>{var A=Object.defineProperty;var g=(i,o,a)=>o in i?A(i,o,{enumerable:!0,configurable:!0,writable:!0,value:a}):i[o]=a;var d=(i,o,a)=>g(i,typeof o!="symbol"?o+"":o,a);{let i={0:t=>m(t),1:t=>a(t),2:t=>new RegExp(t),3:t=>new Date(t),4:t=>new Map(a(t)),5:t=>new Set(a(t)),6:t=>BigInt(t),7:t=>new URL(t),8:t=>new Uint8Array(t),9:t=>new Uint16Array(t),10:t=>new Uint32Array(t),11:t=>1/0*t},o=t=>{let[l,e]=t;return l in i?i[l](e):void 0},a=t=>t.map(o),m=t=>typeof t!="object"||t===null?t:Object.fromEntries(Object.entries(t).map(([l,e])=>[l,o(e)]));class y extends HTMLElement{constructor(){super(...arguments);d(this,"Component");d(this,"hydrator");d(this,"hydrate",async()=>{var b;if(!this.hydrator||!this.isConnected)return;let e=(b=this.parentElement)==null?void 0:b.closest("astro-island[ssr]");if(e){e.addEventListener("astro:hydrate",this.hydrate,{once:!0});return}let c=this.querySelectorAll("astro-slot"),n={},h=this.querySelectorAll("template[data-astro-template]");for(let r of h){let s=r.closest(this.tagName);s!=null&&s.isSameNode(this)&&(n[r.getAttribute("data-astro-template")||"default"]=r.innerHTML,r.remove())}for(let r of c){let s=r.closest(this.tagName);s!=null&&s.isSameNode(this)&&(n[r.getAttribute("name")||"default"]=r.innerHTML)}let p;try{p=this.hasAttribute("props")?m(JSON.parse(this.getAttribute("props"))):{}}catch(r){let s=this.getAttribute("component-url")||"<unknown>",v=this.getAttribute("component-export");throw v&&(s+=` (export ${v})`),console.error(`[hydrate] Error parsing props for component ${s}`,this.getAttribute("props"),r),r}let u;await this.hydrator(this)(this.Component,p,n,{client:this.getAttribute("client")}),this.removeAttribute("ssr"),this.dispatchEvent(new CustomEvent("astro:hydrate"))});d(this,"unmount",()=>{this.isConnected||this.dispatchEvent(new CustomEvent("astro:unmount"))})}disconnectedCallback(){document.removeEventListener("astro:after-swap",this.unmount),document.addEventListener("astro:after-swap",this.unmount,{once:!0})}connectedCallback(){if(!this.hasAttribute("await-children")||document.readyState==="interactive"||document.readyState==="complete")this.childrenConnectedCallback();else{let e=()=>{document.removeEventListener("DOMContentLoaded",e),c.disconnect(),this.childrenConnectedCallback()},c=new MutationObserver(()=>{var n;((n=this.lastChild)==null?void 0:n.nodeType)===Node.COMMENT_NODE&&this.lastChild.nodeValue==="astro:end"&&(this.lastChild.remove(),e())});c.observe(this,{childList:!0}),document.addEventListener("DOMContentLoaded",e)}}async childrenConnectedCallback(){let e=this.getAttribute("before-hydration-url");e&&await import(e),this.start()}async start(){let e=JSON.parse(this.getAttribute("opts")),c=this.getAttribute("client");if(Astro[c]===void 0){window.addEventListener(`astro:${c}`,()=>this.start(),{once:!0});return}try{await Astro[c](async()=>{let n=this.getAttribute("renderer-url"),[h,{default:p}]=await Promise.all([import(this.getAttribute("component-url")),n?import(n):()=>()=>{}]),u=this.getAttribute("component-export")||"default";if(!u.includes("."))this.Component=h[u];else{this.Component=h;for(let f of u.split("."))this.Component=this.Component[f]}return this.hydrator=p,this.hydrate},e,this)}catch(n){console.error(`[astro-island] Error hydrating ${this.getAttribute("component-url")}`,n)}}attributeChangedCallback(){this.hydrate()}}d(y,"observedAttributes",["props"]),customElements.get("astro-island")||customElements.define("astro-island",y)}})();</script><astro-island uid="Z1JL4a3" component-url="/_astro/FeatureCardsSlider.CddcqdTL.js" component-export="default" renderer-url="/_astro/client.EmZXPXVs.js" props="{&quot;labels&quot;:[0,{&quot;previous&quot;:[0,&quot;Previous slide&quot;],&quot;next&quot;:[0,&quot;Next slide&quot;],&quot;pause&quot;:[0,&quot;Pause slideshow&quot;],&quot;resume&quot;:[0,&quot;Resume slideshow&quot;],&quot;progress&quot;:[0,&quot;Slide position&quot;]}],&quot;title&quot;:[0,&quot;Online features for offline friendships&quot;],&quot;items&quot;:[1,[[0,{&quot;description&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;0746354351bb&quot;],&quot;_type&quot;:[0,&quot;block&quot;],&quot;children&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;bca8fd3ea797&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[]],&quot;text&quot;:[0,&quot;No bios, no swiping, no planning. Our &quot;]}],[0,{&quot;_key&quot;:[0,&quot;b70b2761f33f&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[[0,&quot;strong&quot;]]],&quot;text&quot;:[0,&quot;Algorithm&quot;]}],[0,{&quot;_key&quot;:[0,&quot;e4ba38d4660b&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[]],&quot;text&quot;:[0,&quot; matches you with five like-minded strangers, then we pick a restaurant that fits your vibe, zone, and budget. Come open and curious, ready to listen beyond small talk.&quot;]}]]],&quot;markDefs&quot;:[1,[]],&quot;style&quot;:[0,&quot;normal&quot;]}]]],&quot;index&quot;:[0,&quot;01&quot;],&quot;title&quot;:[0,&quot; Start as strangers&quot;]}],[0,{&quot;description&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;b60bd2a50e58&quot;],&quot;_type&quot;:[0,&quot;block&quot;],&quot;children&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;252ec79ad81b&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[]],&quot;text&quot;:[0,&quot;Met someone great? With &quot;]}],[0,{&quot;_key&quot;:[0,&quot;e020a77a2a1e&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[[0,&quot;strong&quot;]]],&quot;text&quot;:[0,&quot;Connect&quot;]}],[0,{&quot;_key&quot;:[0,&quot;64ecc1b9c519&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[]],&quot;text&quot;:[0,&quot;, you can stay in touch, chat, make future plans, and keep building your friendship.&quot;]}]]],&quot;markDefs&quot;:[1,[]],&quot;style&quot;:[0,&quot;normal&quot;]}]]],&quot;index&quot;:[0,&quot;02&quot;],&quot;title&quot;:[0,&quot;Continue the chat&quot;]}],[0,{&quot;description&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;cdf535e04d31&quot;],&quot;_type&quot;:[0,&quot;block&quot;],&quot;children&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;e3362c5088b7&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[]],&quot;text&quot;:[0,&quot;The first meetup creates a moment. Inviting someone back creates momentum. Use &quot;]}],[0,{&quot;_key&quot;:[0,&quot;ffba8edbab7b&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[[0,&quot;strong&quot;]]],&quot;text&quot;:[0,&quot;Repeat&quot;]}],[0,{&quot;_key&quot;:[0,&quot;6d4c263242a9&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[]],&quot;text&quot;:[0,&quot; to invite a connection to your next gathering. It&#39;s a great way to keep in touch and grow your friendship.&quot;]}]]],&quot;markDefs&quot;:[1,[]],&quot;style&quot;:[0,&quot;normal&quot;]}]]],&quot;index&quot;:[0,&quot;03&quot;],&quot;title&quot;:[0,&quot;Go again, together&quot;]}],[0,{&quot;description&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;43ebb980fe02&quot;],&quot;_type&quot;:[0,&quot;block&quot;],&quot;children&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;f71dd47cd330&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[]],&quot;text&quot;:[0,&quot;Bring a +1 with you — whether they’re a Timeleft friend or an old friend. Introduce people you&#39;ve met to each other, letting your social circles expand and overlap naturally.&quot;]}]]],&quot;markDefs&quot;:[1,[]],&quot;style&quot;:[0,&quot;normal&quot;]}]]],&quot;index&quot;:[0,&quot;04&quot;],&quot;title&quot;:[0,&quot;Weave circles together&quot;]}],[0,{&quot;description&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;a99a4819bf0c&quot;],&quot;_type&quot;:[0,&quot;block&quot;],&quot;children&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;b58cd86aa18c&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[]],&quot;text&quot;:[0,&quot;Keep showing up. Consistency turns moments into regular plans, and regular plans turn strangers into real friends.&quot;]}]]],&quot;markDefs&quot;:[1,[]],&quot;style&quot;:[0,&quot;normal&quot;]}]]],&quot;index&quot;:[0,&quot;05&quot;],&quot;title&quot;:[0,&quot;Build through ritual&quot;]}]]],&quot;autoplay&quot;:[0,null],&quot;intervalMs&quot;:[0,null],&quot;indexTone&quot;:[0,&quot;orchid&quot;]}" ssr="" client="visible" opts="{&quot;name&quot;:&quot;FeatureCardsSlider&quot;,&quot;value&quot;:true}" await-children=""><div class="relative"><div class="flex items-center justify-between mb-6 md:mb-8 xl:mb-10 w-full max-w-content mx-auto px-6 lg:px-14"><h2 class="font-medium leading-tight text-neutral-black text-[34px] md:text-[38px] font-feature-deck">Online features for offline friendships <img src="/images/eyes-up.svg" alt class="h-8 inline-block max-md:hidden"/></h2><div class="flex gap-3 max-md:hidden"><button type="button" class="size-11 rounded-full border-[1.5px] cursor-pointer border-neutral-200 bg-white hover:bg-neutral-50 transition-colors flex items-center justify-center text-neutral-black" aria-label="Previous slide"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M11.7803 5.21967C12.0732 5.51256 12.0732 5.98744 11.7803 6.28033L8.06066 10L11.7803 13.7197C12.0732 14.0126 12.0732 14.4874 11.7803 14.7803C11.4874 15.0732 11.0126 15.0732 10.7197 14.7803L6.46967 10.5303C6.17678 10.2374 6.17678 9.76256 6.46967 9.46967L10.7197 5.21967C11.0126 4.92678 11.4874 4.92678 11.7803 5.21967Z" fill="#111111"></path></svg></button><button type="button" class="size-11 rounded-full border-[1.5px] cursor-pointer border-neutral-200 bg-white hover:bg-neutral-50 transition-colors flex items-center justify-center text-neutral-black" aria-label="Next slide"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.21967 5.21967C8.51256 4.92678 8.98744 4.92678 9.28033 5.21967L13.5303 9.46967C13.8232 9.76256 13.8232 10.2374 13.5303 10.5303L9.28033 14.7803C8.98744 15.0732 8.51256 15.0732 8.21967 14.7803C7.92678 14.4874 7.92678 14.0126 8.21967 13.7197L11.9393 10L8.21967 6.28033C7.92678 5.98744 7.92678 5.51256 8.21967 5.21967Z" fill="#111111"></path></svg></button></div></div><div class="pl-6 lg:pl-[56px] xl:pl-[calc((100%-1162px)/2)]"><div class="keen-slider py-4"><div class="keen-slider__slide overflow-visible!"><div class="bg-neutral-light min-h-[371px] rounded-3xl p-6 md:p-8 h-full border border-neutral-100 shadow-[2px_2px_16px_8px_rgba(17,17,17,0.02)]"><div class="flex items-end gap-2 mb-6"><div class="font-feature-deck bg-clip-text text-transparent bg-[radial-gradient(86.08%_75.56%_at_82.22%_13.89%,#D7D5FF_0%,#D7D5FF_17.65%,#FF83DE_76.47%)] inline-block text-[26px] md:text-[34px] leading-none">01</div><h3 class="text-xl md:text-2xl xl:text-[22px] font-semibold leading-[1.2] tracking-[-0.5px] text-neutral-black relative"> Start as strangers</h3></div><div class="text-base md:text-lg text-neutral-800"><p>No bios, no swiping, no planning. Our <strong>Algorithm</strong> matches you with five like-minded strangers, then we pick a restaurant that fits your vibe, zone, and budget. Come open and curious, ready to listen beyond small talk.</p></div></div></div><div class="keen-slider__slide overflow-visible!"><div class="bg-neutral-light min-h-[371px] rounded-3xl p-6 md:p-8 h-full border border-neutral-100 shadow-[2px_2px_16px_8px_rgba(17,17,17,0.02)]"><div class="flex items-end gap-2 mb-6"><div class="font-feature-deck bg-clip-text text-transparent bg-[radial-gradient(86.08%_75.56%_at_82.22%_13.89%,#D7D5FF_0%,#D7D5FF_17.65%,#FF83DE_76.47%)] inline-block text-[26px] md:text-[34px] leading-none">02</div><h3 class="text-xl md:text-2xl xl:text-[22px] font-semibold leading-[1.2] tracking-[-0.5px] text-neutral-black relative">Continue the chat</h3></div><div class="text-base md:text-lg text-neutral-800"><p>Met someone great? With <strong>Connect</strong>, you can stay in touch, chat, make future plans, and keep building your friendship.</p></div></div></div><div class="keen-slider__slide overflow-visible!"><div class="bg-neutral-light min-h-[371px] rounded-3xl p-6 md:p-8 h-full border border-neutral-100 shadow-[2px_2px_16px_8px_rgba(17,17,17,0.02)]"><div class="flex items-end gap-2 mb-6"><div class="font-feature-deck bg-clip-text text-transparent bg-[radial-gradient(86.08%_75.56%_at_82.22%_13.89%,#D7D5FF_0%,#D7D5FF_17.65%,#FF83DE_76.47%)] inline-block text-[26px] md:text-[34px] leading-none">03</div><h3 class="text-xl md:text-2xl xl:text-[22px] font-semibold leading-[1.2] tracking-[-0.5px] text-neutral-black relative">Go again, together</h3></div><div class="text-base md:text-lg text-neutral-800"><p>The first meetup creates a moment. Inviting someone back creates momentum. Use <strong>Repeat</strong> to invite a connection to your next gathering. It's a great way to keep in touch and grow your friendship.</p></div></div></div><div class="keen-slider__slide overflow-visible!"><div class="bg-neutral-light min-h-[371px] rounded-3xl p-6 md:p-8 h-full border border-neutral-100 shadow-[2px_2px_16px_8px_rgba(17,17,17,0.02)]"><div class="flex items-end gap-2 mb-6"><div class="font-feature-deck bg-clip-text text-transparent bg-[radial-gradient(86.08%_75.56%_at_82.22%_13.89%,#D7D5FF_0%,#D7D5FF_17.65%,#FF83DE_76.47%)] inline-block text-[26px] md:text-[34px] leading-none">04</div><h3 class="text-xl md:text-2xl xl:text-[22px] font-semibold leading-[1.2] tracking-[-0.5px] text-neutral-black relative">Weave circles together</h3></div><div class="text-base md:text-lg text-neutral-800"><p>Bring a +1 with you — whether they’re a Timeleft friend or an old friend. Introduce people you've met to each other, letting your social circles expand and overlap naturally.</p></div></div></div><div class="keen-slider__slide overflow-visible!"><div class="bg-neutral-light min-h-[371px] rounded-3xl p-6 md:p-8 h-full border border-neutral-100 shadow-[2px_2px_16px_8px_rgba(17,17,17,0.02)]"><div class="flex items-end gap-2 mb-6"><div class="font-feature-deck bg-clip-text text-transparent bg-[radial-gradient(86.08%_75.56%_at_82.22%_13.89%,#D7D5FF_0%,#D7D5FF_17.65%,#FF83DE_76.47%)] inline-block text-[26px] md:text-[34px] leading-none">05</div><h3 class="text-xl md:text-2xl xl:text-[22px] font-semibold leading-[1.2] tracking-[-0.5px] text-neutral-black relative">Build through ritual</h3></div><div class="text-base md:text-lg text-neutral-800"><p>Keep showing up. Consistency turns moments into regular plans, and regular plans turn strangers into real friends.</p></div></div></div></div></div><div class="mt-2 md:hidden flex items-center justify-between gap-2 px-6"><div class="flex flex-1 max-w-[300px] gap-2" role="progressbar" aria-label="Slide position" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><span class="h-[2px] flex-1 rounded-full transition-all bg-neutral-black"></span><span class="h-[2px] flex-1 rounded-full transition-all bg-neutral-200"></span><span class="h-[2px] flex-1 rounded-full transition-all bg-neutral-200"></span><span class="h-[2px] flex-1 rounded-full transition-all bg-neutral-200"></span><span class="h-[2px] flex-1 rounded-full transition-all bg-neutral-200"></span></div><div class="flex gap-2"><button type="button" class="size-11 rounded-full border border-neutral-200 bg-white shadow hover:bg-neutral-50 transition-colors flex items-center justify-center text-neutral-black" aria-label="Previous slide"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M11.7803 5.21967C12.0732 5.51256 12.0732 5.98744 11.7803 6.28033L8.06066 10L11.7803 13.7197C12.0732 14.0126 12.0732 14.4874 11.7803 14.7803C11.4874 15.0732 11.0126 15.0732 10.7197 14.7803L6.46967 10.5303C6.17678 10.2374 6.17678 9.76256 6.46967 9.46967L10.7197 5.21967C11.0126 4.92678 11.4874 4.92678 11.7803 5.21967Z" fill="#111111"></path></svg></button><button type="button" class="size-11 rounded-full border border-neutral-200 bg-white shadow hover:bg-neutral-50 transition-colors flex items-center justify-center text-neutral-black" aria-label="Next slide"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.21967 5.21967C8.51256 4.92678 8.98744 4.92678 9.28033 5.21967L13.5303 9.46967C13.8232 9.76256 13.8232 10.2374 13.5303 10.5303L9.28033 14.7803C8.98744 15.0732 8.51256 15.0732 8.21967 14.7803C7.92678 14.4874 7.92678 14.0126 8.21967 13.7197L11.9393 10L8.21967 6.28033C7.92678 5.98744 7.92678 5.51256 8.21967 5.21967Z" fill="#111111"></path></svg></button></div></div></div><!--astro:end--></astro-island> </div>  </section> <section class="animate-on-scroll pt-20 xl:pt-[100px] pb-[64px] bg-white"> <div class="w-full max-w-content mx-auto px-6 lg:px-14">  <div class="animate-stagger mb-6 md:mb-8"> <div class="bg-[radial-gradient(83.33%_106.77%_at_2.78%_57.22%,#FFD8C8_0%,#FFD8C8_17.72%,#FCD933_96.11%)] text-neutral-black px-4 py-1 rounded-full w-fit"> <span class="text-base md:text-lg font-semibold"> Our pillars </span> </div> </div>  </div> <!-- Slider --> <div> <astro-island uid="gKUQC" component-url="/_astro/FeatureCardsSlider.CddcqdTL.js" component-export="default" renderer-url="/_astro/client.EmZXPXVs.js" props="{&quot;labels&quot;:[0,{&quot;previous&quot;:[0,&quot;Previous slide&quot;],&quot;next&quot;:[0,&quot;Next slide&quot;],&quot;pause&quot;:[0,&quot;Pause slideshow&quot;],&quot;resume&quot;:[0,&quot;Resume slideshow&quot;],&quot;progress&quot;:[0,&quot;Slide position&quot;]}],&quot;title&quot;:[0,&quot;What it means to &lt;i&gt;be a friend&lt;/i&gt;&quot;],&quot;items&quot;:[1,[[0,{&quot;description&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;0746354351bb&quot;],&quot;_type&quot;:[0,&quot;block&quot;],&quot;children&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;bca8fd3ea797&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[]],&quot;text&quot;:[0,&quot;Because the people who keep showing up become the ones who matter most. In a digitally distant world, we need to intentionally practice being present.&quot;]}]]],&quot;markDefs&quot;:[1,[]],&quot;style&quot;:[0,&quot;normal&quot;]}]]],&quot;index&quot;:[0,&quot;01&quot;],&quot;title&quot;:[0,&quot;Show up again&quot;]}],[0,{&quot;description&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;b60bd2a50e58&quot;],&quot;_type&quot;:[0,&quot;block&quot;],&quot;children&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;252ec79ad81b&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[]],&quot;text&quot;:[0,&quot;Real friendship isn&#39;t transactional, and it&#39;s not about keeping score. It&#39;s about offering before you&#39;re asked, reaching out first, and giving freely.&quot;]}]]],&quot;markDefs&quot;:[1,[]],&quot;style&quot;:[0,&quot;normal&quot;]}]]],&quot;index&quot;:[0,&quot;02&quot;],&quot;title&quot;:[0,&quot;Give first&quot;]}],[0,{&quot;description&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;cdf535e04d31&quot;],&quot;_type&quot;:[0,&quot;block&quot;],&quot;children&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;e3362c5088b7&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[]],&quot;text&quot;:[0,&quot;Every friendship starts with a little awkwardness. The nervous walk to a table of strangers. The vulnerability of admitting you want new friends. But it’s from that messy friction that real closeness grows.&quot;]}]]],&quot;markDefs&quot;:[1,[]],&quot;style&quot;:[0,&quot;normal&quot;]}]]],&quot;index&quot;:[0,&quot;03&quot;],&quot;title&quot;:[0,&quot;Embrace discomfort&quot;]}],[0,{&quot;description&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;a35f53061a37&quot;],&quot;_type&quot;:[0,&quot;block&quot;],&quot;children&quot;:[1,[[0,{&quot;_key&quot;:[0,&quot;b417fe07e5f5&quot;],&quot;_type&quot;:[0,&quot;span&quot;],&quot;marks&quot;:[1,[]],&quot;text&quot;:[0,&quot;Being a friend means actively listening and creating room for people to be themselves — unfiltered, unpolished, uncertain. It means making someone feel seen, not studied. Heard, not judged.&quot;]}]]],&quot;markDefs&quot;:[1,[]],&quot;style&quot;:[0,&quot;normal&quot;]}]]],&quot;index&quot;:[0,&quot;04&quot;],&quot;title&quot;:[0,&quot;Hold space&quot;]}]]],&quot;autoplay&quot;:[0,null],&quot;intervalMs&quot;:[0,null],&quot;richTitle&quot;:[0,true],&quot;indexTone&quot;:[0,&quot;orchid&quot;],&quot;cardClass&quot;:[0,&quot;shadow-[2px_2px_16px_8px_rgba(17,17,17,0.01)]&quot;]}" ssr="" client="visible" opts="{&quot;name&quot;:&quot;FeatureCardsSlider&quot;,&quot;value&quot;:true}" await-children=""><div class="relative"><div class="flex items-center justify-between mb-6 md:mb-8 xl:mb-10 w-full max-w-content mx-auto px-6 lg:px-14"><h2 class="font-medium leading-tight text-neutral-black text-[34px] md:text-[38px] font-feature-deck"><p class="text-neutral-black">What it means to <i>be a friend</i></p> </h2><div class="flex gap-3 max-md:hidden"><button type="button" class="size-11 rounded-full border-[1.5px] cursor-pointer border-neutral-200 bg-white hover:bg-neutral-50 transition-colors flex items-center justify-center text-neutral-black" aria-label="Previous slide"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M11.7803 5.21967C12.0732 5.51256 12.0732 5.98744 11.7803 6.28033L8.06066 10L11.7803 13.7197C12.0732 14.0126 12.0732 14.4874 11.7803 14.7803C11.4874 15.0732 11.0126 15.0732 10.7197 14.7803L6.46967 10.5303C6.17678 10.2374 6.17678 9.76256 6.46967 9.46967L10.7197 5.21967C11.0126 4.92678 11.4874 4.92678 11.7803 5.21967Z" fill="#111111"></path></svg></button><button type="button" class="size-11 rounded-full border-[1.5px] cursor-pointer border-neutral-200 bg-white hover:bg-neutral-50 transition-colors flex items-center justify-center text-neutral-black" aria-label="Next slide"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.21967 5.21967C8.51256 4.92678 8.98744 4.92678 9.28033 5.21967L13.5303 9.46967C13.8232 9.76256 13.8232 10.2374 13.5303 10.5303L9.28033 14.7803C8.98744 15.0732 8.51256 15.0732 8.21967 14.7803C7.92678 14.4874 7.92678 14.0126 8.21967 13.7197L11.9393 10L8.21967 6.28033C7.92678 5.98744 7.92678 5.51256 8.21967 5.21967Z" fill="#111111"></path></svg></button></div></div><div class="pl-6 lg:pl-[56px] xl:pl-[calc((100%-1162px)/2)]"><div class="keen-slider py-4"><div class="keen-slider__slide overflow-visible!"><div class="bg-neutral-light min-h-[371px] rounded-3xl p-6 md:p-8 h-full border border-neutral-100 shadow-[2px_2px_16px_8px_rgba(17,17,17,0.01)]"><div class="flex items-end gap-2 mb-6"><div class="font-feature-deck bg-clip-text text-transparent bg-[radial-gradient(86.08%_75.56%_at_82.22%_13.89%,#D7D5FF_0%,#D7D5FF_17.65%,#FF83DE_76.47%)] inline-block text-[26px] md:text-[34px] leading-none">01</div><h3 class="text-xl md:text-2xl xl:text-[22px] font-semibold leading-[1.2] tracking-[-0.5px] text-neutral-black relative">Show up again</h3></div><div class="text-base md:text-lg text-neutral-800"><p>Because the people who keep showing up become the ones who matter most. In a digitally distant world, we need to intentionally practice being present.</p></div></div></div><div class="keen-slider__slide overflow-visible!"><div class="bg-neutral-light min-h-[371px] rounded-3xl p-6 md:p-8 h-full border border-neutral-100 shadow-[2px_2px_16px_8px_rgba(17,17,17,0.01)]"><div class="flex items-end gap-2 mb-6"><div class="font-feature-deck bg-clip-text text-transparent bg-[radial-gradient(86.08%_75.56%_at_82.22%_13.89%,#D7D5FF_0%,#D7D5FF_17.65%,#FF83DE_76.47%)] inline-block text-[26px] md:text-[34px] leading-none">02</div><h3 class="text-xl md:text-2xl xl:text-[22px] font-semibold leading-[1.2] tracking-[-0.5px] text-neutral-black relative">Give first</h3></div><div class="text-base md:text-lg text-neutral-800"><p>Real friendship isn't transactional, and it's not about keeping score. It's about offering before you're asked, reaching out first, and giving freely.</p></div></div></div><div class="keen-slider__slide overflow-visible!"><div class="bg-neutral-light min-h-[371px] rounded-3xl p-6 md:p-8 h-full border border-neutral-100 shadow-[2px_2px_16px_8px_rgba(17,17,17,0.01)]"><div class="flex items-end gap-2 mb-6"><div class="font-feature-deck bg-clip-text text-transparent bg-[radial-gradient(86.08%_75.56%_at_82.22%_13.89%,#D7D5FF_0%,#D7D5FF_17.65%,#FF83DE_76.47%)] inline-block text-[26px] md:text-[34px] leading-none">03</div><h3 class="text-xl md:text-2xl xl:text-[22px] font-semibold leading-[1.2] tracking-[-0.5px] text-neutral-black relative">Embrace discomfort</h3></div><div class="text-base md:text-lg text-neutral-800"><p>Every friendship starts with a little awkwardness. The nervous walk to a table of strangers. The vulnerability of admitting you want new friends. But it’s from that messy friction that real closeness grows.</p></div></div></div><div class="keen-slider__slide overflow-visible!"><div class="bg-neutral-light min-h-[371px] rounded-3xl p-6 md:p-8 h-full border border-neutral-100 shadow-[2px_2px_16px_8px_rgba(17,17,17,0.01)]"><div class="flex items-end gap-2 mb-6"><div class="font-feature-deck bg-clip-text text-transparent bg-[radial-gradient(86.08%_75.56%_at_82.22%_13.89%,#D7D5FF_0%,#D7D5FF_17.65%,#FF83DE_76.47%)] inline-block text-[26px] md:text-[34px] leading-none">04</div><h3 class="text-xl md:text-2xl xl:text-[22px] font-semibold leading-[1.2] tracking-[-0.5px] text-neutral-black relative">Hold space</h3></div><div class="text-base md:text-lg text-neutral-800"><p>Being a friend means actively listening and creating room for people to be themselves — unfiltered, unpolished, uncertain. It means making someone feel seen, not studied. Heard, not judged.</p></div></div></div></div></div><div class="mt-2 md:hidden flex items-center justify-between gap-2 px-6"><div class="flex flex-1 max-w-[300px] gap-2" role="progressbar" aria-label="Slide position" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1"><span class="h-[2px] flex-1 rounded-full transition-all bg-neutral-black"></span><span class="h-[2px] flex-1 rounded-full transition-all bg-neutral-200"></span><span class="h-[2px] flex-1 rounded-full transition-all bg-neutral-200"></span><span class="h-[2px] flex-1 rounded-full transition-all bg-neutral-200"></span></div><div class="flex gap-2"><button type="button" class="size-11 rounded-full border border-neutral-200 bg-white shadow hover:bg-neutral-50 transition-colors flex items-center justify-center text-neutral-black" aria-label="Previous slide"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M11.7803 5.21967C12.0732 5.51256 12.0732 5.98744 11.7803 6.28033L8.06066 10L11.7803 13.7197C12.0732 14.0126 12.0732 14.4874 11.7803 14.7803C11.4874 15.0732 11.0126 15.0732 10.7197 14.7803L6.46967 10.5303C6.17678 10.2374 6.17678 9.76256 6.46967 9.46967L10.7197 5.21967C11.0126 4.92678 11.4874 4.92678 11.7803 5.21967Z" fill="#111111"></path></svg></button><button type="button" class="size-11 rounded-full border border-neutral-200 bg-white shadow hover:bg-neutral-50 transition-colors flex items-center justify-center text-neutral-black" aria-label="Next slide"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.21967 5.21967C8.51256 4.92678 8.98744 4.92678 9.28033 5.21967L13.5303 9.46967C13.8232 9.76256 13.8232 10.2374 13.5303 10.5303L9.28033 14.7803C8.98744 15.0732 8.51256 15.0732 8.21967 14.7803C7.92678 14.4874 7.92678 14.0126 8.21967 13.7197L11.9393 10L8.21967 6.28033C7.92678 5.98744 7.92678 5.51256 8.21967 5.21967Z" fill="#111111"></path></svg></button></div></div></div><!--astro:end--></astro-island> </div>  </section> <section class="animate-on-scroll pb-20 bg-white"> <div class="w-full max-w-content mx-auto px-6 lg:px-14">  <div class="animate-stagger relative w-full">  <div class="relative aspect-[1.6363] md:aspect-[1.9547] xl:aspect-[2.629] rounded-3xl overflow-hidden"> <img src="https://cdn.sanity.io/images/gio2ng0z/production/7c72574a513aa2215b5ca3acf5a64373642d1b95-2324x884.webp?w=1200&auto=format" loading="lazy" decoding="async" width="1200" height="456" alt="Photo" class="w-full h-full object-cover"> </div>  <div class="absolute z-10 w-[14.113%] min-w-[93px] md:min-w-[120px] lg:min-w-[164px] left-0 bottom-0 -translate-x-[26%] md:-translate-x-1/4 xl:-translate-x-1/2 translate-y-1/4 md:-translate-y-[10%]"> <img src="https://cdn.sanity.io/images/gio2ng0z/production/746ff2596c45fe19d9b96955524eb7c7b6e0939d-332x613.png?w=400&auto=format" loading="lazy" decoding="async" width="400" height="739" alt="Photo" class="w-full h-full object-contain"> </div> </div>  </div> </section> <section class="animate-on-scroll py-20 md:py-[120px] xl:py-[140px] bg-neutral-50"> <div class="w-full max-w-content mx-auto px-6 lg:px-14 xl:max-w-[1312px] xl:px-0"> <div class="animate-stagger text-center mb-12 md:mb-16 xl:mb-20"> <h2 class="text-[38px] font-medium leading-[46px] tracking-[-0.95px] font-feature-deck text-neutral-black mb-4"> One picture says a thousand words </h2> <p class="text-base md:text-lg text-neutral-800 max-w-[600px] mx-auto">Smiling faces, new connections, real friendships.<br />
+This is what showing up looks like on film.</p> </div> <div class="animate-stagger columns-1 md:columns-2 lg:columns-3 gap-4 md:gap-6"> <div class="relative overflow-hidden rounded-3xl mb-4 md:mb-6 break-inside-avoid"> <img src="https://cdn.sanity.io/images/gio2ng0z/production/a15c9b5811bb749ddee7a8612ac1188f02660fef-1200x1800.png?w=800&auto=format" alt="Gallery image 1" class="w-full object-cover aspect-[1.012]" loading="lazy"> </div><div class="relative overflow-hidden rounded-3xl mb-4 md:mb-6 break-inside-avoid"> <img src="https://cdn.sanity.io/images/gio2ng0z/production/6afe82f65fb2c68056ed7ae532bf0b5a8b5910ab-832x720.webp?w=800&auto=format" alt="Gallery image 2" class="w-full object-cover aspect-[1.15556]" loading="lazy"> </div><div class="relative overflow-hidden rounded-3xl mb-4 md:mb-6 break-inside-avoid"> <img src="https://cdn.sanity.io/images/gio2ng0z/production/f2d9d1c8c2d7cb07f797e3b4045fa09ff657a7af-832x502.jpg?w=800&auto=format" alt="Gallery image 3" class="w-full object-cover aspect-[1.6573]" loading="lazy"> </div><div class="relative overflow-hidden rounded-3xl mb-4 md:mb-6 break-inside-avoid"> <img src="https://cdn.sanity.io/images/gio2ng0z/production/ca42fe933f42fd51744b0ad15d2f26f1934d68d4-832x600.jpg?w=800&auto=format" alt="Gallery image 4" class="w-full object-cover aspect-[1.3867]" loading="lazy"> </div><div class="relative overflow-hidden rounded-3xl mb-4 md:mb-6 break-inside-avoid"> <img src="https://cdn.sanity.io/images/gio2ng0z/production/3487fab13b1d5ae4fc4c2aad19154ca6666e8cb3-832x502.jpg?w=800&auto=format" alt="Gallery image 5" class="w-full object-cover aspect-[1.3867]" loading="lazy"> </div><div class="relative overflow-hidden rounded-3xl mb-4 md:mb-6 break-inside-avoid"> <img src="https://cdn.sanity.io/images/gio2ng0z/production/2a502a05098307fc2682a00e6ee3857c70bfaf2b-832x600.jpg?w=800&auto=format" alt="Gallery image 6" class="w-full object-cover aspect-[1.3867]" loading="lazy"> </div><div class="relative overflow-hidden rounded-3xl mb-4 md:mb-6 break-inside-avoid"> <img src="https://cdn.sanity.io/images/gio2ng0z/production/3baea65ac24d164bcca67da290516ae1b1142159-832x822.jpg?w=800&auto=format" alt="Gallery image 7" class="w-full object-cover aspect-[1.012]" loading="lazy"> </div> </div> </div> </section> <section class="animate-on-scroll bg-neutral-black text-white py-6 md:py-20 md:px-10" style="--cta-bg-mobile: url(https://cdn.sanity.io/images/gio2ng0z/production/37a6dfb7e2894b310a4615a90e69ca751f575269-390x705.png?w=640&#38;auto=format); --cta-bg-tablet: url(https://cdn.sanity.io/images/gio2ng0z/production/7c57cb3740aff6ea058598804456ec1ff2c7ed7c-968x603.png?w=1024&#38;auto=format); --cta-bg-desktop: url(https://cdn.sanity.io/images/gio2ng0z/production/43148d81297f7656665984c15a3adb914e08f671-2040x904.png?w=1920&#38;auto=format);" data-astro-cid-jsmi2ast> <div class="animate-stagger flex items-center justify-center mx-auto max-w-[1360px] bg-no-repeat aspect-[0.55] md:aspect-[1.6] lg:aspect-[2.26] bg-size-[100%_auto] xl:bg-contain bg-center cta-bg" data-astro-cid-jsmi2ast> <div class="flex flex-col justify-center items-center max-w-[380px] mx-auto" data-astro-cid-jsmi2ast> <h2 class="font-medium text-[34px] md:text-[38px] font-feature-deck leading-[1.2] mb-6 text-center text-white" data-astro-cid-jsmi2ast>Ready to be a friend?</h2> <a class="inline-flex items-center justify-center rounded-full font-semibold cursor-pointer border-2 border-whiteAlpha-80 bg-[linear-gradient(360deg,_#FDD3F1_0.34%,_#FEBFDF_34.28%,_#F97709_144.09%)] text-neutral-black h-14 px-8 text-base md:text-lg transition-[padding,background-color,border-color] duration-500 ease-out hover:px-10 mb-6" href="https://app.timeleft.com/auth/onboarding-flow/onboarding-custom?stepId=age-group&ref=promo" data-astro-cid-jsmi2ast target="_blank" rel="noopener noreferrer"><span class="relative z-10">Start showing up</span></a>  <p class="max-md:hidden mb-2 text-lg font-semibold text-white" data-astro-cid-jsmi2ast> or download our app </p> <div class="hidden md:flex items-center justify-center gap-4 text-white" data-astro-cid-jsmi2ast> <a href="https://timeleft.onelink.me/oWQ1?af_js_web=true&pid=Direct&af_surface=website" target="_blank" rel="noopener noreferrer"><img src="/images/img-app-store.webp" width="359" height="120" class="h-[40px] w-auto" alt="Apple Store"></a><a href="https://timeleft.onelink.me/oWQ1?af_js_web=true&pid=Direct&af_surface=website" target="_blank" rel="noopener noreferrer"><img src="/images/img-google-play.webp" width="405" height="120" class="h-[40px] w-auto" alt="Google Play"></a> </div>  </div> </div> </section>   </main> <section class="bg-neutral-black text-white py-10 md:py-20 px-6"> <footer class="animate-on-scroll mx-auto flex w-full max-w-[964px] flex-col"> <div class="animate-stagger flex flex-col gap-8 md:flex-row md:items-end md:justify-between mb-14"> <div> <img src="/white-logo.svg" alt="Timeleft" width="197" height="58" class="h-12 w-auto md:h-[58px]"> <p class="text-base md:text-lg font-semibold"> Show up first </p> </div> <div class="relative inline-block" data-select-root data-lang-select="footer-language-desktop" data-lang-select-wrapper="footer-language-desktop" data-language-config="{&#34;currentLang&#34;:&#34;en&#34;,&#34;defaultLocale&#34;:&#34;en&#34;,&#34;supportedLocales&#34;:[&#34;jp&#34;,&#34;en&#34;,&#34;br&#34;,&#34;zh&#34;,&#34;de&#34;,&#34;fr&#34;,&#34;es&#34;],&#34;showDefaultLang&#34;:false}" data-select-id="select-m7aaqk"> <button type="button" aria-label="Select language: English" aria-expanded="false" aria-haspopup="listbox" aria-controls="select-m7aaqk-options" class="inline-flex h-13 items-center gap-2 rounded-full border border-[rgba(255,255,255,0.18)] bg-[rgba(255,255,255,0.06)] px-6 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-black focus-visible:ring-white/60 min-w-[205px] max-md:hidden" data-select-trigger> <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="size-6"> <g clip-path="url(#clip0_2137_10569)"> <path d="M22.3125 12C22.3125 17.6955 17.6955 22.3125 12 22.3125C6.30455 22.3125 1.6875 17.6955 1.6875 12C1.6875 6.30455 6.30455 1.6875 12 1.6875C17.6955 1.6875 22.3125 6.30455 22.3125 12Z" stroke="#DED7CA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M16.4193 12C16.4193 6.30455 14.4406 1.6875 11.9997 1.6875C9.55881 1.6875 7.58008 6.30455 7.58008 12C7.58008 17.6955 9.55881 22.3125 11.9997 22.3125C14.4406 22.3125 16.4193 17.6955 16.4193 12Z" stroke="#DED7CA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M2.27441 8.56201H21.7258" stroke="#DED7CA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M21.7258 15.437H2.27441" stroke="#DED7CA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> </g> <defs> <clipPath id="clip0_2137_10569"> <rect width="24" height="24" fill="white"></rect> </clipPath> </defs> </svg> <span data-select-label class="mr-2"> English </span> <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="ml-auto"> <path fill-rule="evenodd" clip-rule="evenodd" d="M12.5303 16.2803C12.2374 16.5732 11.7626 16.5732 11.4697 16.2803L3.96967 8.78033C3.67678 8.48744 3.67678 8.01256 3.96967 7.71967C4.26256 7.42678 4.73744 7.42678 5.03033 7.71967L12 14.6893L18.9697 7.71967C19.2626 7.42678 19.7374 7.42678 20.0303 7.71967C20.3232 8.01256 20.3232 8.48744 20.0303 8.78033L12.5303 16.2803Z" fill="currentColor"></path> </svg> </button> <div class="absolute left-0 z-50 max-h-[300px] min-w-[205px] w-full overflow-y-auto rounded-2xl border border-[rgba(255,255,255,0.16)] bg-neutral-black p-1 opacity-100 shadow-xl hidden mt-3" data-select-menu>  <div id="select-m7aaqk-options" role="listbox" aria-label="Select language"> <a href="/de/about/" hreflang="de" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="de"> <span>Deutsch</span> </a><button type="button" role="option" aria-selected="true" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="en"> <span>English</span> <span class="text-xs text-whiteAlpha-80" aria-hidden="true">
+✓
+</span></button><a href="/es/about/" hreflang="es" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="es"> <span>Español</span> </a><a href="/fr/about/" hreflang="fr" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="fr"> <span>Français</span> </a><a href="/br/about/" hreflang="pt-BR" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="br"> <span>Português</span> </a><a href="/zh/about/" hreflang="zh-Hant" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="zh"> <span>中文</span> </a><a href="/jp/about/" hreflang="ja" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="jp"> <span>日本語</span> </a> </div> </div> </div> <script>(function(){const selectId = "select-m7aaqk";
+const ariaLabel = "Select language";
+const placement = "bottom";
+
+  const initSelect = () => {
+    // Scope to this instance to avoid conflicts with multiple selects
+    const root =
+      document.currentScript?.closest("[data-select-root]") ||
+      document.querySelector(`[data-select-id="${selectId}"]`);
+
+    if (!root) return;
+
+    const trigger = root.querySelector("[data-select-trigger]");
+    const menu = root.querySelector("[data-select-menu]");
+    const labelEl = root.querySelector("[data-select-label]");
+    const input = root.querySelector("[data-select-input]");
+
+    if (!trigger || !menu || (!labelEl && !input)) return;
+
+    const options = Array.from(menu.querySelectorAll("[data-select-option]"));
+    const visibleOptions = () => options.filter((option) => !option.hidden);
+    const focusOption = (option) => {
+      options.forEach((item) => {
+        item.tabIndex = item === option ? 0 : -1;
+      });
+      if (!option) return;
+      option.focus({ preventScroll: true });
+      const menuBox = menu.getBoundingClientRect();
+      const optionBox = option.getBoundingClientRect();
+      if (optionBox.top < menuBox.top) {
+        menu.scrollTop -= menuBox.top - optionBox.top;
+      } else if (optionBox.bottom > menuBox.bottom) {
+        menu.scrollTop += optionBox.bottom - menuBox.bottom;
+      }
+    };
+    const closeMenu = (restoreFocus = false) => {
+      menu.classList.add("hidden");
+      trigger.setAttribute("aria-expanded", "false");
+      options.forEach((option) => {
+        option.tabIndex = -1;
+      });
+      if (restoreFocus) trigger.focus();
+    };
+    const sizeMenu = () => {
+      const triggerBox = trigger.getBoundingClientRect();
+      const navbar = document.querySelector("header[data-navbar]");
+      const topBoundary = navbar && !navbar.contains(root)
+        ? Math.max(8, navbar.getBoundingClientRect().bottom + 8)
+        : 8;
+      const availableHeight = placement === "top"
+        ? triggerBox.top - topBoundary
+        : window.innerHeight - triggerBox.bottom - 20;
+      menu.style.maxHeight = `${Math.max(44, Math.min(300, availableHeight))}px`;
+    };
+    const openMenu = () => {
+      sizeMenu();
+      menu.classList.remove("hidden");
+      trigger.setAttribute("aria-expanded", "true");
+      if (input) input.focus();
+      else
+        focusOption(
+          visibleOptions().find(
+            (option) => option.getAttribute("aria-selected") === "true"
+          ) ?? visibleOptions()[0]
+        );
+    };
+    const keepMenuInView = () => {
+      if (menu.classList.contains("hidden")) return;
+      sizeMenu();
+      if (options.includes(document.activeElement)) focusOption(document.activeElement);
+    };
+    window.addEventListener("scroll", keepMenuInView, { passive: true });
+    window.addEventListener("resize", keepMenuInView);
+
+    trigger.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (menu.classList.contains("hidden")) openMenu();
+      else closeMenu();
+    });
+
+    options.forEach((btn) => {
+      btn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        // A link option is followed as any link is (new tabs included).
+        if (btn.tagName === "A") return;
+        const value = btn.getAttribute("data-value");
+        const text = btn.querySelector("span")?.textContent || value;
+        if (labelEl) {
+          labelEl.textContent = text || "";
+        }
+        trigger.setAttribute("aria-label", `${ariaLabel}: ${text}`);
+        options.forEach((option) => {
+          const selected = option === btn;
+          option.setAttribute("aria-selected", String(selected));
+          option
+            .querySelector("[aria-hidden]")
+            ?.toggleAttribute("hidden", !selected);
+        });
+        closeMenu(true);
+        window.dispatchEvent(
+          new CustomEvent("select-change", {
+            detail: { value, label: text, selectId },
+          })
+        );
+      });
+    });
+
+    root.addEventListener("keydown", (event) => {
+      // Space chooses an option, as on a button; a link option would otherwise scroll the page.
+      if (event.key === " " && document.activeElement?.tagName === "A" && options.includes(document.activeElement)) {
+        event.preventDefault();
+        document.activeElement.click();
+        return;
+      }
+      if (event.key === "Escape" && !menu.classList.contains("hidden")) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeMenu(true);
+        return;
+      }
+      const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+      if (!keys.includes(event.key)) return;
+      if (
+        event.target === input &&
+        !["ArrowDown", "ArrowUp"].includes(event.key)
+      )
+        return;
+      event.preventDefault();
+      if (menu.classList.contains("hidden")) {
+        openMenu();
+        if (event.key === "Home") focusOption(visibleOptions()[0]);
+        if (event.key === "End") focusOption(visibleOptions().at(-1));
+        return;
+      }
+      const available = visibleOptions();
+      if (!available.length) return;
+      const current = available.indexOf(document.activeElement);
+      const next =
+        event.key === "Home"
+          ? 0
+          : event.key === "End"
+            ? available.length - 1
+            : event.key === "ArrowDown"
+              ? (current + 1) % available.length
+              : current < 0
+                ? available.length - 1
+                : (current - 1 + available.length) % available.length;
+      focusOption(available[next]);
+    });
+    root.addEventListener("focusout", (event) => {
+      if (!root.contains(event.relatedTarget)) closeMenu();
+    });
+
+    if (input) {
+      input.addEventListener("input", () => {
+        const query = input.value.toLowerCase();
+        menu.classList.remove("hidden");
+
+        menu.querySelectorAll("[data-select-option]").forEach((btn) => {
+          const text =
+            btn.querySelector("span")?.textContent?.toLowerCase() || "";
+          btn.hidden = !text.includes(query);
+        });
+      });
+    }
+
+    document.addEventListener("click", (event) => {
+      if (!root.contains(event.target)) {
+        closeMenu();
+      }
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSelect, { once: true });
+  } else {
+    initSelect();
+  }
+})();</script>  </div>  <div class="max-md:grid max-md:grid-cols-2 flex justify-between gap-10 mb-14"> <div class="animate-stagger space-y-2"> <p class="text-base md:text-lg text-neutral-200 mb-6"> Events </p> <ul class="space-y-4"> <li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/dinners/"> Dinners </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/women-only-dinners/"> Women-only dinners </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/drinks/"> Drinks </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/coffee/"> Coffee </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/walks/"> Walks </a> </li> </ul> </div><div class="animate-stagger space-y-2"> <p class="text-base md:text-lg text-neutral-200 mb-6"> Who it&#39;s for </p> <ul class="space-y-4"> <li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/singles/"> Singles </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/expats/"> Expats </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/introverts/"> Introverts </a> </li> </ul> </div><div class="animate-stagger space-y-2"> <p class="text-base md:text-lg text-neutral-200 mb-6"> Company </p> <ul class="space-y-4"> <li class="font-semibold leading-[24px] mb-2 text-[#f97709]"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/about/"> About </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/how-it-works/"> How it works </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/reviews/"> Reviews </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/work-with-us/"> Work with us </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/careers/"> Careers </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/affiliate/"> Affiliate </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/safety-guidelines/"> Safety Guidelines </a> </li> </ul> </div><div class="animate-stagger space-y-2"> <p class="text-base md:text-lg text-neutral-200 mb-6"> Resources </p> <ul class="space-y-4"> <li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/newsroom/"> Newsroom </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/blog/"> Essays </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/changelog/"> What&#39;s new </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/social-health/"> Social health </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/tools/"> Free tools </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/contact/"> Contact Us </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="/faq/"> FAQ </a> </li><li class="font-semibold leading-[24px] mb-2 text-neutral-light"> <a class="md:text-lg max-md:[overflow-wrap:anywhere]" href="https://help.timeleft.com/hc/en-150" target="_blank" rel="noopener noreferrer"> Help Center </a> </li> </ul> </div> </div> <div class="animate-stagger md:grid md:grid-cols-2 gap-4"> <div class="flex flex-col gap-4"> <p class="text-base md:text-lg text-neutral-200 mb-0 !text-[16px]"> General informations </p> <nav class="flex items-center flex-wrap gap-4"> <a class="text-[16px] font-semibold text-neutral-light" href="/community-guidelines/"> Community Guidelines </a><a class="text-[16px] font-semibold text-neutral-light" href="/privacy-policy/"> Privacy Policy </a><a class="text-[16px] font-semibold text-neutral-light" href="/terms-conditions/"> Terms &amp; Conditions </a> <a href="/privacy-policy/" data-cookie-preferences class="inline-flex min-h-11 items-center text-sm text-neutral-200 underline decoration-transparent underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"> Cookie preferences </a> </nav> </div> <div class="md:hidden py-10"> <div class="relative inline-block max-md:w-full" data-select-root data-lang-select="footer-language" data-lang-select-wrapper="footer-language" data-language-config="{&#34;currentLang&#34;:&#34;en&#34;,&#34;defaultLocale&#34;:&#34;en&#34;,&#34;supportedLocales&#34;:[&#34;jp&#34;,&#34;en&#34;,&#34;br&#34;,&#34;zh&#34;,&#34;de&#34;,&#34;fr&#34;,&#34;es&#34;],&#34;showDefaultLang&#34;:false}" data-select-id="select-mmv6cz"> <button type="button" aria-label="Select language: English" aria-expanded="false" aria-haspopup="listbox" aria-controls="select-mmv6cz-options" class="inline-flex h-13 items-center gap-2 rounded-full border border-[rgba(255,255,255,0.18)] bg-[rgba(255,255,255,0.06)] px-6 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-black focus-visible:ring-white/60 min-w-[205px] max-md:w-full md:hidden" data-select-trigger> <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="size-6"> <g clip-path="url(#clip0_2137_10569)"> <path d="M22.3125 12C22.3125 17.6955 17.6955 22.3125 12 22.3125C6.30455 22.3125 1.6875 17.6955 1.6875 12C1.6875 6.30455 6.30455 1.6875 12 1.6875C17.6955 1.6875 22.3125 6.30455 22.3125 12Z" stroke="#DED7CA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M16.4193 12C16.4193 6.30455 14.4406 1.6875 11.9997 1.6875C9.55881 1.6875 7.58008 6.30455 7.58008 12C7.58008 17.6955 9.55881 22.3125 11.9997 22.3125C14.4406 22.3125 16.4193 17.6955 16.4193 12Z" stroke="#DED7CA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M2.27441 8.56201H21.7258" stroke="#DED7CA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M21.7258 15.437H2.27441" stroke="#DED7CA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> </g> <defs> <clipPath id="clip0_2137_10569"> <rect width="24" height="24" fill="white"></rect> </clipPath> </defs> </svg> <span data-select-label class="mr-2"> English </span> <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="ml-auto"> <path fill-rule="evenodd" clip-rule="evenodd" d="M12.5303 16.2803C12.2374 16.5732 11.7626 16.5732 11.4697 16.2803L3.96967 8.78033C3.67678 8.48744 3.67678 8.01256 3.96967 7.71967C4.26256 7.42678 4.73744 7.42678 5.03033 7.71967L12 14.6893L18.9697 7.71967C19.2626 7.42678 19.7374 7.42678 20.0303 7.71967C20.3232 8.01256 20.3232 8.48744 20.0303 8.78033L12.5303 16.2803Z" fill="currentColor"></path> </svg> </button> <div class="absolute left-0 z-50 max-h-[300px] min-w-[205px] w-full overflow-y-auto rounded-2xl border border-[rgba(255,255,255,0.16)] bg-neutral-black p-1 opacity-100 shadow-xl hidden bottom-full" data-select-menu>  <div id="select-mmv6cz-options" role="listbox" aria-label="Select language"> <a href="/de/about/" hreflang="de" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="de"> <span>Deutsch</span> </a><button type="button" role="option" aria-selected="true" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="en"> <span>English</span> <span class="text-xs text-whiteAlpha-80" aria-hidden="true">
+✓
+</span></button><a href="/es/about/" hreflang="es" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="es"> <span>Español</span> </a><a href="/fr/about/" hreflang="fr" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="fr"> <span>Français</span> </a><a href="/br/about/" hreflang="pt-BR" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="br"> <span>Português</span> </a><a href="/zh/about/" hreflang="zh-Hant" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="zh"> <span>中文</span> </a><a href="/jp/about/" hreflang="ja" role="option" tabindex="-1" class="flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-2 text-sm text-white no-underline hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-white text-left" data-select-option data-value="jp"> <span>日本語</span> </a> </div> </div> </div> <script>(function(){const selectId = "select-mmv6cz";
+const ariaLabel = "Select language";
+const placement = "top";
+
+  const initSelect = () => {
+    // Scope to this instance to avoid conflicts with multiple selects
+    const root =
+      document.currentScript?.closest("[data-select-root]") ||
+      document.querySelector(`[data-select-id="${selectId}"]`);
+
+    if (!root) return;
+
+    const trigger = root.querySelector("[data-select-trigger]");
+    const menu = root.querySelector("[data-select-menu]");
+    const labelEl = root.querySelector("[data-select-label]");
+    const input = root.querySelector("[data-select-input]");
+
+    if (!trigger || !menu || (!labelEl && !input)) return;
+
+    const options = Array.from(menu.querySelectorAll("[data-select-option]"));
+    const visibleOptions = () => options.filter((option) => !option.hidden);
+    const focusOption = (option) => {
+      options.forEach((item) => {
+        item.tabIndex = item === option ? 0 : -1;
+      });
+      if (!option) return;
+      option.focus({ preventScroll: true });
+      const menuBox = menu.getBoundingClientRect();
+      const optionBox = option.getBoundingClientRect();
+      if (optionBox.top < menuBox.top) {
+        menu.scrollTop -= menuBox.top - optionBox.top;
+      } else if (optionBox.bottom > menuBox.bottom) {
+        menu.scrollTop += optionBox.bottom - menuBox.bottom;
+      }
+    };
+    const closeMenu = (restoreFocus = false) => {
+      menu.classList.add("hidden");
+      trigger.setAttribute("aria-expanded", "false");
+      options.forEach((option) => {
+        option.tabIndex = -1;
+      });
+      if (restoreFocus) trigger.focus();
+    };
+    const sizeMenu = () => {
+      const triggerBox = trigger.getBoundingClientRect();
+      const navbar = document.querySelector("header[data-navbar]");
+      const topBoundary = navbar && !navbar.contains(root)
+        ? Math.max(8, navbar.getBoundingClientRect().bottom + 8)
+        : 8;
+      const availableHeight = placement === "top"
+        ? triggerBox.top - topBoundary
+        : window.innerHeight - triggerBox.bottom - 20;
+      menu.style.maxHeight = `${Math.max(44, Math.min(300, availableHeight))}px`;
+    };
+    const openMenu = () => {
+      sizeMenu();
+      menu.classList.remove("hidden");
+      trigger.setAttribute("aria-expanded", "true");
+      if (input) input.focus();
+      else
+        focusOption(
+          visibleOptions().find(
+            (option) => option.getAttribute("aria-selected") === "true"
+          ) ?? visibleOptions()[0]
+        );
+    };
+    const keepMenuInView = () => {
+      if (menu.classList.contains("hidden")) return;
+      sizeMenu();
+      if (options.includes(document.activeElement)) focusOption(document.activeElement);
+    };
+    window.addEventListener("scroll", keepMenuInView, { passive: true });
+    window.addEventListener("resize", keepMenuInView);
+
+    trigger.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (menu.classList.contains("hidden")) openMenu();
+      else closeMenu();
+    });
+
+    options.forEach((btn) => {
+      btn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        // A link option is followed as any link is (new tabs included).
+        if (btn.tagName === "A") return;
+        const value = btn.getAttribute("data-value");
+        const text = btn.querySelector("span")?.textContent || value;
+        if (labelEl) {
+          labelEl.textContent = text || "";
+        }
+        trigger.setAttribute("aria-label", `${ariaLabel}: ${text}`);
+        options.forEach((option) => {
+          const selected = option === btn;
+          option.setAttribute("aria-selected", String(selected));
+          option
+            .querySelector("[aria-hidden]")
+            ?.toggleAttribute("hidden", !selected);
+        });
+        closeMenu(true);
+        window.dispatchEvent(
+          new CustomEvent("select-change", {
+            detail: { value, label: text, selectId },
+          })
+        );
+      });
+    });
+
+    root.addEventListener("keydown", (event) => {
+      // Space chooses an option, as on a button; a link option would otherwise scroll the page.
+      if (event.key === " " && document.activeElement?.tagName === "A" && options.includes(document.activeElement)) {
+        event.preventDefault();
+        document.activeElement.click();
+        return;
+      }
+      if (event.key === "Escape" && !menu.classList.contains("hidden")) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeMenu(true);
+        return;
+      }
+      const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+      if (!keys.includes(event.key)) return;
+      if (
+        event.target === input &&
+        !["ArrowDown", "ArrowUp"].includes(event.key)
+      )
+        return;
+      event.preventDefault();
+      if (menu.classList.contains("hidden")) {
+        openMenu();
+        if (event.key === "Home") focusOption(visibleOptions()[0]);
+        if (event.key === "End") focusOption(visibleOptions().at(-1));
+        return;
+      }
+      const available = visibleOptions();
+      if (!available.length) return;
+      const current = available.indexOf(document.activeElement);
+      const next =
+        event.key === "Home"
+          ? 0
+          : event.key === "End"
+            ? available.length - 1
+            : event.key === "ArrowDown"
+              ? (current + 1) % available.length
+              : current < 0
+                ? available.length - 1
+                : (current - 1 + available.length) % available.length;
+      focusOption(available[next]);
+    });
+    root.addEventListener("focusout", (event) => {
+      if (!root.contains(event.relatedTarget)) closeMenu();
+    });
+
+    if (input) {
+      input.addEventListener("input", () => {
+        const query = input.value.toLowerCase();
+        menu.classList.remove("hidden");
+
+        menu.querySelectorAll("[data-select-option]").forEach((btn) => {
+          const text =
+            btn.querySelector("span")?.textContent?.toLowerCase() || "";
+          btn.hidden = !text.includes(query);
+        });
+      });
+    }
+
+    document.addEventListener("click", (event) => {
+      if (!root.contains(event.target)) {
+        closeMenu();
+      }
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSelect, { once: true });
+  } else {
+    initSelect();
+  }
+})();</script>  </div> <div class="animate-stagger flex flex-col-reverse md:flex-col gap-4 md:text-right"> <div class="flex md:justify-end gap-4 mb-0"> <a href="https://www.instagram.com/timeleft" aria-label="Timeleft on Instagram"> <svg width="23" height="23" viewBox="0 0 23 23" fill="none" xmlns="http://www.w3.org/2000/svg"> <path d="M6.25 0C2.79875 0 0 2.79875 0 6.25V16.25C0 19.7012 2.79875 22.5 6.25 22.5H16.25C19.7012 22.5 22.5 19.7012 22.5 16.25V6.25C22.5 2.79875 19.7012 0 16.25 0H6.25ZM18.75 2.5C19.44 2.5 20 3.06 20 3.75C20 4.44 19.44 5 18.75 5C18.06 5 17.5 4.44 17.5 3.75C17.5 3.06 18.06 2.5 18.75 2.5ZM11.25 5C14.7012 5 17.5 7.79875 17.5 11.25C17.5 14.7012 14.7012 17.5 11.25 17.5C7.79875 17.5 5 14.7012 5 11.25C5 7.79875 7.79875 5 11.25 5ZM11.25 7.5C10.2554 7.5 9.30161 7.89509 8.59835 8.59835C7.89509 9.30161 7.5 10.2554 7.5 11.25C7.5 12.2446 7.89509 13.1984 8.59835 13.9016C9.30161 14.6049 10.2554 15 11.25 15C12.2446 15 13.1984 14.6049 13.9016 13.9016C14.6049 13.1984 15 12.2446 15 11.25C15 10.2554 14.6049 9.30161 13.9016 8.59835C13.1984 7.89509 12.2446 7.5 11.25 7.5Z" fill="currentColor"></path> </svg> </a><a href="https://facebook.com/timeleftapp" aria-label="Timeleft on Facebook"> <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"> <g clip-path="url(#clip0_2137_4888)"> <path d="M12 0C5.3724 0 0 5.37751 0 12.0114C0 18.4916 5.13 23.7586 11.5452 24V15.6617H8.7336V12.3886H11.5452V9.98028C11.5452 7.18883 13.2504 5.66698 15.7392 5.66698C16.578 5.66458 17.4156 5.70782 18.2496 5.7931V8.71188H16.536C15.18 8.71188 14.916 9.35328 14.916 10.2998V12.3838H18.156L17.7348 15.6569H14.8968V23.6553C20.1216 22.3568 24 17.6436 24 12.0114C24 5.37751 18.6276 0 12 0Z" fill="currentColor"></path> </g> <defs> <clipPath id="clip0_2137_4888"> <rect width="24" height="24" fill="currentColor"></rect> </clipPath> </defs> </svg> </a><a href="https://www.tiktok.com/@timeleftapp" aria-label="Timeleft on TikTok"> <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="size-6"> <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"></path> </svg> </a> </div> <p class="text-neutral-200 text-[16px]">© 2026 All rights Reserved. Timeleft SAS</p> </div> </div> </footer> </section> </div> </body></html>
